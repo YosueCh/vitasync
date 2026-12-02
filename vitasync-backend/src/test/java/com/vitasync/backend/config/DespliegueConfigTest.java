@@ -88,4 +88,13 @@ class DespliegueConfigTest {
         assertThat(permite(List.of(), "http://localhost:4200")).isEqualTo("http://localhost:4200");
         assertThat(permite(List.of(), "http://192.168.100.73:4200")).isEqualTo("http://192.168.100.73:4200");
     }
+
+    /** Regresión: en Render las variables se llaman CORS_ORIGENES y FIREBASE_CREDENTIALS_*; application.yml debe enlazarlas a las propiedades que lee el código. */
+    @Test
+    void elYamlEnlazaLasVariablesDeEntornoDelDespliegue() throws Exception {
+        String yml = Files.readString(Path.of("src/main/resources/application.yml"), StandardCharsets.UTF_8);
+        assertThat(yml).contains("origenes-extra: ${CORS_ORIGENES:}");
+        assertThat(yml).contains("credenciales-ruta: ${FIREBASE_CREDENTIALS_PATH:}");
+        assertThat(yml).contains("credenciales-json: ${FIREBASE_CREDENTIALS_JSON:}");
+    }
 }
