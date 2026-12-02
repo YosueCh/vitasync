@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/configuracion_servidor.dart';
 import '../services/smartwatch_api_service.dart';
+import 'vincular_screen.dart';
 
 /// Dirección del servidor y clave de dispositivo de ESTE reloj (rúbrica D: compatibilidad con un reloj físico).
 /// Pensada para pantalla redonda y pequeña: campos grandes, un solo botón y desplazamiento vertical.
@@ -20,6 +21,7 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
   final _clave = TextEditingController();
   String? _error;
   bool _cargado = false;
+  ConfiguracionServidor? _config;
 
   @override
   void initState() {
@@ -30,6 +32,7 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
         _host.text = c.host;
         _puerto.text = '${c.puerto}';
         _clave.text = c.clave;
+        _config = c;
         _cargado = true;
       });
     });
@@ -49,11 +52,22 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
       setState(() => _error = error);
       return;
     }
-    await widget.api.guardarConfiguracion(ConfiguracionServidor(
+    await widget.api.guardarConfiguracion((_config ?? ConfiguracionServidor.predeterminada()).copiar(
       host: _host.text.trim(),
       puerto: int.parse(_puerto.text.trim()),
       clave: _clave.text.trim(),
     ));
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  Future<void> _vincular() async {
+    final cuenta = await Navigator.push(context, MaterialPageRoute<dynamic>(builder: (_) => VincularScreen(api: widget.api)));
+    if (cuenta != null && mounted) Navigator.pop(context, true);
+  }
+
+  Future<void> _desvincular() async {
+    final c = _config ?? ConfiguracionServidor.predeterminada();
+    await widget.api.guardarConfiguracion(c.copiar(clave: '', usuarioId: '', nombre: ''));
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -95,6 +109,18 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
                       height: 26,
                       child: ElevatedButton(key: const Key('guardar-config'), onPressed: _guardar, child: const Text('Guardar', style: TextStyle(fontSize: 10))),
                     ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: 24,
+                      child: OutlinedButton(key: const Key('abrir-vincular'), onPressed: _vincular, child: const Text('Vincular con código', style: TextStyle(fontSize: 9))),
+                    ),
+                    if (_config?.tieneCuenta ?? false) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('Vinculado a: ${_config!.nombre.isEmpty ? _config!.usuarioId : _config!.nombre}', key: const Key('vinculado-a'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 8, color: Colors.tealAccent)),
+                      ),
+                      TextButton(key: const Key('desvincular'), onPressed: _desvincular, child: const Text('Desvincular', style: TextStyle(fontSize: 9))),
+                    ],
                   ],
                 ),
         ),

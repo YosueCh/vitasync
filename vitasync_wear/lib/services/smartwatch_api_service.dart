@@ -37,6 +37,10 @@ class SmartwatchApiService {
   /// De dónde salió la última lectura enviada.
   ResultadoLectura? ultimaLectura;
 
+  /// true cuando el servidor no deja leer con la clave de dispositivo (401/403 al consultar): con la seguridad encendida el reloj solo
+  /// ENVÍA datos (principio de mínimo privilegio) y muestra su última lectura local en vez de sondear.
+  bool soloEscritura = false;
+
   Future<ConfiguracionServidor> configuracion() => _almacen.cargar();
   Future<void> guardarConfiguracion(ConfiguracionServidor c) => _almacen.guardar(c);
 
@@ -49,6 +53,11 @@ class SmartwatchApiService {
       if (resp.statusCode == 200) {
         ultimoError = null;
         return Metricas.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+      }
+      if ((resp.statusCode == 401 || resp.statusCode == 403) && c.tieneCuenta) {
+        soloEscritura = true; // no es una clave mala: el servidor no permite LEER con ella
+        ultimoError = null;
+        return null;
       }
       ultimoError = _mensajeDe(resp.statusCode);
     } catch (_) {

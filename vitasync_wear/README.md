@@ -14,7 +14,14 @@ manda las lecturas al backend de VitaSync por HTTP (Wi-Fi). Funciona igual en el
 
 La pantalla principal dice siempre de dónde salen los números («Medido: … Simulado: …»).
 
-## Configurar el servidor y la clave (icono ⚙ de la pantalla principal)
+## Vincular con código (recomendado; funciona con la seguridad del servidor encendida)
+1. En la app del **celular**: Dispositivo → **Emparejar reloj con código** (necesita tu sesión). Muestra 6 dígitos que valen 5 minutos y se usan una sola vez.
+2. En el **reloj**: crea el PIN y, en la pantalla de cuentas (o en ⚙), pulsa **Vincular con código**; revisa la IP de la PC y escribe los 6 dígitos.
+3. El reloj recibe su cuenta y su clave de dispositivo, las guarda en el almacén seguro y desde entonces entra directo a su cuenta. Volver a emparejar entrega una clave nueva y la anterior deja de valer; **Desvincular** (en ⚙) las borra del reloj.
+4. Con la seguridad encendida el reloj solo puede ENVIAR (la clave no permite leer datos de salud): muestra su última lectura local.
+5. Límites del servidor: 5 intentos fallidos por origen y 30 en total cada 5 minutos (si no, HTTP 429).
+
+## Configurar el servidor y la clave a mano (icono ⚙ de la pantalla principal)
 - **IP del servidor**: la IP de la PC en la misma red Wi-Fi (p. ej. `192.168.1.50`). En el emulador: `10.0.2.2` (valor por omisión).
 - **Puerto**: 8081.
 - **Clave de dispositivo**: la que entrega la app del celular al vincular el reloj. Con la seguridad encendida, sin ella el backend responde 401.
@@ -36,4 +43,4 @@ La pantalla principal dice siempre de dónde salen los números («Medido: … S
 6. Firewall de Windows abierto para el puerto 8081 (ver `PROBAR-EN-CELULAR.md`).
 
 ## Pruebas
-`flutter test` (22 pruebas: lectura con sensores reales/simulados, permisos, canal nativo, cabecera de la clave, servidor configurable, pantallas).
+`flutter test` (37 pruebas: lectura con sensores reales/simulados, permisos, canal nativo, cabecera de la clave, servidor configurable, pantallas).

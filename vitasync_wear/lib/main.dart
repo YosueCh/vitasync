@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'auth/auth_service.dart';
 import 'auth/usuario_activo.dart';
+import 'config/configuracion_servidor.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/seleccionar_usuario_screen.dart';
@@ -55,7 +56,12 @@ class _AuthGateState extends State<_AuthGate> {
     });
   }
 
-  void _onAuthenticated() => setState(() {});
+  /// Con el reloj ya emparejado (código de 6 dígitos) no se pide elegir cuenta: es la suya.
+  Future<void> _onAuthenticated() async {
+    final c = await AlmacenSeguro().cargar();
+    if (c.tieneCuenta) UsuarioActivo.establecer(c.usuarioId, c.nombre);
+    if (mounted) setState(() {});
+  }
 
   void _onUsuarioElegido() => setState(() {});
 

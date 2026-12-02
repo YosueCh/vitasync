@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../auth/usuario_activo.dart';
 import '../models/usuario.dart';
+import '../services/smartwatch_api_service.dart';
 import '../services/usuario_api_service.dart';
+import 'vincular_screen.dart';
 
 /// Se muestra una sola vez por sesión, justo después de entrar con el
 /// PIN: elige de cuál cuenta de VitaSync son los datos de salud que va
@@ -21,6 +23,7 @@ class SeleccionarUsuarioScreen extends StatefulWidget {
 
 class _SeleccionarUsuarioScreenState extends State<SeleccionarUsuarioScreen> {
   final _api = UsuarioApiService();
+  final _relojApi = SmartwatchApiService();
   List<Usuario> _usuarios = [];
   bool _cargando = true;
 
@@ -44,6 +47,14 @@ class _SeleccionarUsuarioScreenState extends State<SeleccionarUsuarioScreen> {
     _cargar();
   }
 
+  /// «Vincular con código»: al volver con la cuenta emparejada se entra directo a la pantalla principal.
+  Future<void> _vincular() async {
+    final cuenta = await Navigator.push(context, MaterialPageRoute<dynamic>(builder: (_) => VincularScreen(api: _relojApi)));
+    if (cuenta == null || !mounted) return;
+    UsuarioActivo.establecer(cuenta.usuarioId as String, cuenta.nombre as String);
+    widget.onSeleccionado();
+  }
+
   void _elegir(Usuario u) {
     UsuarioActivo.establecer(u.id, u.nombreCompleto);
     widget.onSeleccionado();
@@ -63,7 +74,7 @@ class _SeleccionarUsuarioScreenState extends State<SeleccionarUsuarioScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : _usuarios.isEmpty
-                    ? _SinConexion(onReintentar: _reintentar)
+                    ? _SinConexion(onReintentar: _reintentar, onVincular: _vincular)
                     : SingleChildScrollView(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -91,6 +102,8 @@ class _SeleccionarUsuarioScreenState extends State<SeleccionarUsuarioScreen> {
                                   ),
                                 ),
                               ),
+                            const SizedBox(height: 4),
+                            TextButton(key: const Key('vincular-codigo'), onPressed: _vincular, child: const Text('Vincular con código', style: TextStyle(fontSize: 8))),
                           ],
                         ),
                       ),
@@ -102,9 +115,10 @@ class _SeleccionarUsuarioScreenState extends State<SeleccionarUsuarioScreen> {
 }
 
 class _SinConexion extends StatelessWidget {
-  const _SinConexion({required this.onReintentar});
+  const _SinConexion({required this.onReintentar, required this.onVincular});
 
   final VoidCallback onReintentar;
+  final VoidCallback onVincular;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +128,7 @@ class _SinConexion extends StatelessWidget {
         const Icon(Icons.cloud_off, size: 18, color: Colors.white38),
         const SizedBox(height: 6),
         const Text(
-          'No se pudo conectar al servidor',
+          'No se pudo listar las cuentas (sin conexión, o el servidor exige sesión)',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 9, color: Colors.white38),
         ),
@@ -124,6 +138,15 @@ class _SinConexion extends StatelessWidget {
           child: OutlinedButton(
             onPressed: onReintentar,
             child: const Text('Reintentar', style: TextStyle(fontSize: 9)),
+          ),
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 22,
+          child: FilledButton(
+            key: const Key('vincular-codigo'),
+            onPressed: onVincular,
+            child: const Text('Vincular con código', style: TextStyle(fontSize: 9)),
           ),
         ),
       ],

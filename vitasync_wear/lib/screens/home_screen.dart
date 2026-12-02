@@ -113,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _sondear() async {
-    if (_sincronizando) return;
+    if (_sincronizando || _api.soloEscritura) return;
     final m = await _api.obtenerMetricas();
     if (!mounted || m == null) return;
     setState(() {
@@ -198,7 +198,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    _conectado ? 'Backend conectado' : (_api.ultimoError ?? 'Sin conexión (datos de ejemplo)'),
+                    _conectado
+                        ? 'Backend conectado'
+                        : (_api.soloEscritura ? 'Vinculado: el reloj envía sus datos (pulsa Sincronizar)' : (_api.ultimoError ?? 'Sin conexión (datos de ejemplo)')),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 8,

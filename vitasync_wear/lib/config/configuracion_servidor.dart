@@ -8,7 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 ///
 /// Orden de valores: lo guardado en el reloj → `--dart-define` de la compilación → valores del emulador.
 class ConfiguracionServidor {
-  ConfiguracionServidor({required this.host, required this.puerto, required this.clave});
+  ConfiguracionServidor({required this.host, required this.puerto, required this.clave, this.usuarioId = '', this.nombre = ''});
 
   static const String hostPorOmision = String.fromEnvironment('API_HOST', defaultValue: '10.0.2.2');
   static const int puertoPorOmision = int.fromEnvironment('API_PORT', defaultValue: 8081);
@@ -18,12 +18,24 @@ class ConfiguracionServidor {
   final int puerto;
   final String clave;
 
+  /// Cuenta a la que quedó emparejado el reloj (vacía si todavía no se emparejó con un código).
+  final String usuarioId;
+  final String nombre;
+
   /// Base de las rutas del reloj.
   String get base => 'http://$host:$puerto/api/smartwatch';
   bool get tieneClave => clave.isNotEmpty;
 
-  ConfiguracionServidor copiar({String? host, int? puerto, String? clave}) =>
-      ConfiguracionServidor(host: host ?? this.host, puerto: puerto ?? this.puerto, clave: clave ?? this.clave);
+  /// El reloj ya está emparejado con una cuenta (tiene su id y la clave de dispositivo).
+  bool get tieneCuenta => usuarioId.isNotEmpty && clave.isNotEmpty;
+
+  ConfiguracionServidor copiar({String? host, int? puerto, String? clave, String? usuarioId, String? nombre}) => ConfiguracionServidor(
+        host: host ?? this.host,
+        puerto: puerto ?? this.puerto,
+        clave: clave ?? this.clave,
+        usuarioId: usuarioId ?? this.usuarioId,
+        nombre: nombre ?? this.nombre,
+      );
 
   static ConfiguracionServidor predeterminada() =>
       ConfiguracionServidor(host: hostPorOmision, puerto: puertoPorOmision, clave: clavePorOmision);
@@ -56,7 +68,9 @@ class AlmacenSeguro implements AlmacenConfiguracion {
       final h = await _a.read(key: 'srv_host');
       final p = int.tryParse(await _a.read(key: 'srv_puerto') ?? '');
       final c = await _a.read(key: 'srv_clave');
-      return base.copiar(host: (h == null || h.isEmpty) ? null : h, puerto: p, clave: c);
+      final u = await _a.read(key: 'srv_cuenta');
+      final n = await _a.read(key: 'srv_nombre');
+      return base.copiar(host: (h == null || h.isEmpty) ? null : h, puerto: p, clave: c, usuarioId: u, nombre: n);
     } on Object {
       return base; // sin almacén (pruebas, web): valores por omisión
     }
@@ -67,6 +81,8 @@ class AlmacenSeguro implements AlmacenConfiguracion {
     await _a.write(key: 'srv_host', value: c.host);
     await _a.write(key: 'srv_puerto', value: '${c.puerto}');
     await _a.write(key: 'srv_clave', value: c.clave);
+    await _a.write(key: 'srv_cuenta', value: c.usuarioId);
+    await _a.write(key: 'srv_nombre', value: c.nombre);
   }
 }
 

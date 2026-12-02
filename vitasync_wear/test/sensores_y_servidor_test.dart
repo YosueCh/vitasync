@@ -13,6 +13,7 @@ import 'package:smartwatch_auth/screens/configuracion_screen.dart';
 import 'package:smartwatch_auth/screens/home_screen.dart';
 import 'package:smartwatch_auth/services/sensores_reloj.dart';
 import 'package:smartwatch_auth/services/smartwatch_api_service.dart';
+import 'package:smartwatch_auth/services/usuario_api_service.dart';
 
 const _todo = EstadoSensores(frecuenciaDisponible: true, pasosDisponible: true, permisoCardiaco: true, permisoActividad: true, bateria: 64);
 
@@ -222,6 +223,8 @@ void main() {
     });
   });
 
+  pruebasUsuarios();
+
   group('Pantallas', () {
     testWidgets('configuración: rechaza una dirección inválida y guarda una válida', (t) async {
       final almacen = AlmacenEnMemoria();
@@ -278,6 +281,37 @@ void main() {
       expect(find.textContaining('no tiene sensores compatibles'), findsOneWidget);
       expect(find.byKey(const Key('permitir-sensores')), findsNothing);
       await t.pumpWidget(const SizedBox());
+    });
+  });
+}
+
+// ---- Lista de cuentas: usa la misma dirección configurada (antes estaba fija en 10.0.2.2) ----
+void pruebasUsuarios() {
+  group('UsuarioApiService', () {
+    test('lista las cuentas habilitadas desde la dirección CONFIGURADA', () async {
+      late http.Request visto;
+      final s = UsuarioApiService(
+        almacen: AlmacenEnMemoria(ConfiguracionServidor(host: '192.168.100.73', puerto: 8081, clave: '')),
+        cliente: MockClient((r) async {
+          visto = r;
+          return http.Response(
+              jsonEncode([
+                {'id': 'a', 'nombreCompleto': 'Ana', 'username': 'ana', 'habilitado': true},
+                {'id': 'b', 'nombreCompleto': 'Beto', 'username': 'beto', 'habilitado': false},
+              ]),
+              200);
+        }),
+      );
+      final lista = await s.listar();
+      expect(visto.url.toString(), 'http://192.168.100.73:8081/api/usuarios');
+      expect(lista.map((u) => u.id), ['a'], reason: 'las deshabilitadas no se muestran');
+    });
+
+    test('servidor caído o respuesta de error → lista vacía (la pantalla muestra el aviso)', () async {
+      final caido = UsuarioApiService(almacen: AlmacenEnMemoria(), cliente: MockClient((_) async => throw http.ClientException('x')));
+      expect(await caido.listar(), isEmpty);
+      final error = UsuarioApiService(almacen: AlmacenEnMemoria(), cliente: MockClient((_) async => http.Response('', 401)));
+      expect(await error.listar(), isEmpty);
     });
   });
 }

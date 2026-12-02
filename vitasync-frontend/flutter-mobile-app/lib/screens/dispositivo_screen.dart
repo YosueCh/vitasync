@@ -107,6 +107,44 @@ class _DispositivoScreenState extends State<DispositivoScreen> {
     return f is VinculaRelojes && (f as VinculaRelojes).puedeVincular;
   }
 
+  bool get _puedeEmparejar {
+    final f = widget.firmware;
+    return f is EmparejaRelojes && f is VinculaRelojes && (f as VinculaRelojes).puedeVincular;
+  }
+
+  /// Rúbrica D: el reloj se empareja con un código de 6 dígitos (no hay que teclear la clave larga en la muñeca).
+  Future<void> _emparejar() async {
+    final f = widget.firmware;
+    if (f is! EmparejaRelojes) return;
+    setState(() => _vinculando = true);
+    try {
+      final c = await (f as EmparejaRelojes).codigoDeEmparejamiento();
+      if (!mounted || c == null) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Código para el reloj'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(child: SelectableText(c.formateado, key: const Key('codigo-emparejamiento'), style: Theme.of(context).textTheme.displaySmall)),
+              const SizedBox(height: 12),
+              Text('Escríbelo en el reloj (⚙ → Vincular con código). Vale ${c.venceEnSeg ~/ 60} minutos y se usa una sola vez; si pides otro, este deja de servir.'),
+            ],
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Listo'))],
+        ),
+      );
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensaje)));
+    } on Exception {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo pedir el código')));
+    } finally {
+      if (mounted) setState(() => _vinculando = false);
+    }
+  }
+
   Future<void> _vincular() async {
     final vinculador = widget.firmware;
     if (vinculador is! VinculaRelojes) return;
@@ -159,6 +197,7 @@ class _DispositivoScreenState extends State<DispositivoScreen> {
         solicitando: _solicitando,
         onActualizarFirmware: _actualizarFirmware,
         onVincular: _puedeVincular && !_vinculando ? _vincular : null,
+        onEmparejar: _puedeEmparejar && !_vinculando ? _emparejar : null,
       ),
     );
   }
@@ -170,6 +209,7 @@ class _Contenido extends StatelessWidget {
     required this.solicitando,
     required this.onActualizarFirmware,
     this.onVincular,
+    this.onEmparejar,
   });
 
   final _Vista vista;
@@ -178,6 +218,9 @@ class _Contenido extends StatelessWidget {
 
   /// null si no se puede vincular desde aquí (modo muestra) o ya hay una vinculación en curso.
   final VoidCallback? onVincular;
+
+  /// null si no se puede emparejar con código desde aquí.
+  final VoidCallback? onEmparejar;
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +237,16 @@ class _Contenido extends StatelessWidget {
               onPressed: onVincular,
               icon: const Icon(Icons.watch),
               label: const Text('Vincular reloj'),
+            ),
+          ),
+        if (onEmparejar != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: FilledButton.tonalIcon(
+              key: const Key('btn-emparejar-reloj'),
+              onPressed: onEmparejar,
+              icon: const Icon(Icons.pin_outlined),
+              label: const Text('Emparejar reloj con código'),
             ),
           ),
         Text('Mi smartwatch', style: tema.textTheme.titleLarge),

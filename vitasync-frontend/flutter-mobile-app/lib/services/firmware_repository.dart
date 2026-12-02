@@ -28,7 +28,23 @@ abstract interface class VinculaRelojes {
   Future<ClaveDeReloj?> vincularReloj();
 }
 
-class HttpFirmwareRepository implements FirmwareRepository, VinculaRelojes {
+/// Código de 6 dígitos para emparejar el reloj (se escribe en el reloj; dura [venceEnSeg] segundos y sirve una sola vez).
+class CodigoEmparejamiento {
+  const CodigoEmparejamiento({required this.codigo, required this.venceEnSeg});
+
+  final String codigo;
+  final int venceEnSeg;
+
+  /// «123 456», más fácil de leer y de teclear.
+  String get formateado => codigo.length == 6 ? '${codigo.substring(0, 3)} ${codigo.substring(3)}' : codigo;
+}
+
+/// Capacidad opcional: pedir un código para emparejar el reloj (rúbrica D, reloj físico con la seguridad encendida).
+abstract interface class EmparejaRelojes {
+  Future<CodigoEmparejamiento?> codigoDeEmparejamiento();
+}
+
+class HttpFirmwareRepository implements FirmwareRepository, VinculaRelojes, EmparejaRelojes {
   HttpFirmwareRepository({required this.usuarioId, ApiCliente? api, this.puedeVincular = false})
       : _api = api ?? ApiCliente();
 
@@ -50,6 +66,15 @@ class HttpFirmwareRepository implements FirmwareRepository, VinculaRelojes {
     final json = await _api.post('/firmware/solicitar', {'usuarioId': usuarioId})
         as Map<String, dynamic>;
     return EstadoFirmware.fromJson(json);
+  }
+
+  /// POST /api/smartwatch/emparejar: un código de 6 dígitos para esta cuenta (anula el anterior). Lo canjea el reloj, sin sesión.
+  @override
+  Future<CodigoEmparejamiento?> codigoDeEmparejamiento() async {
+    final json = await _api.post('/smartwatch/emparejar', {'usuarioId': usuarioId}) as Map<String, dynamic>;
+    final codigo = json['codigo'];
+    final vence = json['venceEnSeg'];
+    return codigo is String && vence is num ? CodigoEmparejamiento(codigo: codigo, venceEnSeg: vence.toInt()) : null;
   }
 
   /// POST /api/smartwatch/connect: vincula el reloj (cada vez genera una clave nueva e invalida la anterior).

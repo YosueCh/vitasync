@@ -6,6 +6,18 @@ y versionado con [SemVer](https://semver.org/lang/es/) (`MAYOR.MENOR.PARCHE`):
 - **MENOR**: funciones nuevas que no rompen lo existente.
 - **PARCHE**: correcciones de bugs.
 
+## [Emparejamiento del reloj por código] — 2026-12-01
+
+### Añadido
+- Backend: POST /api/smartwatch/emparejar (con sesión: la dueña de la cuenta) entrega un código de 6 dígitos (5 minutos, un solo uso, uno vigente por cuenta); POST /api/smartwatch/emparejar/canjear (público) lo cambia por la cuenta y una clave de dispositivo NUEVA. Intentos fallidos limitados (5 por origen y 30 en total por 5 minutos → 429). 20 pruebas.
+- App del celular: botón «Emparejar reloj con código» en Dispositivo (7 pruebas).
+- Reloj: pantalla «Vincular con código», cuenta y clave guardadas en el almacén seguro, entrada directa a la cuenta tras el PIN y «Desvincular» (37 pruebas en total).
+- Verificado con un Pixel Watch (Wear OS 5.1) contra el backend real con la seguridad encendida y Firebase real: emparejado con el código, lecturas reales (ritmo cardíaco y pasos) guardadas y leídas con la sesión de la persona.
+
+### Decisión de seguridad
+- La clave de dispositivo sigue sirviendo SOLO para enviar (mínimo privilegio, Práctica 10): no lee métricas ni historial. El reloj emparejado muestra su última lectura local.
+- La lista de cuentas del reloj usa la dirección configurable (antes 10.0.2.2 fija).
+
 ## [Reloj físico / Wear OS] — 2026-11-25
 
 ### Añadido

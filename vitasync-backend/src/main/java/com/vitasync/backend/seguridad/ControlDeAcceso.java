@@ -61,7 +61,10 @@ public class ControlDeAcceso extends OncePerRequestFilter {
                 || ruta.startsWith("/api/chat") || ruta.startsWith("/api/firmware") || ruta.startsWith("/api/contactos")
                 || ruta.startsWith("/api/metas") || ruta.startsWith("/api/admin")
                 || ruta.startsWith("/api/invitaciones");
-        boolean publica = "GET".equals(req.getMethod()) && "/api/firmware/ultima".equals(ruta);
+        // Públicas: la última versión de firmware y CANJEAR un código de emparejamiento (lo llama el reloj, que aún no tiene credenciales;
+        // el código es de un solo uso, dura 5 minutos y los intentos fallidos están limitados).
+        boolean publica = ("GET".equals(req.getMethod()) && "/api/firmware/ultima".equals(ruta))
+                || ("POST".equals(req.getMethod()) && "/api/smartwatch/emparejar/canjear".equals(ruta));
         return !protegida || publica || "OPTIONS".equals(req.getMethod());
     }
 
