@@ -44,7 +44,12 @@ class ApiConfig {
       ? const String.fromEnvironment('AUTH_BASE')
       : 'http://${kIsWeb ? Uri.base.host : hostApp}:9099/identitytoolkit.googleapis.com';
 
+  /// Dirección COMPLETA del backend (p. ej. https://vitasync-api.onrender.com/api) cuando la app se publica en internet:
+  /// --dart-define=API_URL=... Sin ella se usa el esquema de desarrollo: http://host:8081/api (esta máquina o la PC de la red local).
+  static const String urlApi = String.fromEnvironment('API_URL');
+
   static String baseUrlPara(String host) => 'http://$host:$puertoBackend/api';
 
-  static String get baseUrl => baseUrlPara(kIsWeb ? Uri.base.host : hostApp);
+  static String get baseUrl =>
+      urlApi.isNotEmpty ? urlApi.replaceAll(RegExp(r'/+$'), '') : baseUrlPara(kIsWeb ? Uri.base.host : hostApp);
 }

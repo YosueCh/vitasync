@@ -6,6 +6,12 @@ y versionado con [SemVer](https://semver.org/lang/es/) (`MAYOR.MENOR.PARCHE`):
 - **MENOR**: funciones nuevas que no rompen lo existente.
 - **PARCHE**: correcciones de bugs.
 
+## [Preparación para publicar en internet] — 2026-12-01
+
+### Añadido
+- Backend: credenciales de Firebase por archivo secreto o variable (FIREBASE_CREDENTIALS_PATH / _JSON), puerto del hosting (PORT), orígenes CORS configurables (CORS_ORIGENES) y lectura de X-Forwarded-For detrás del proxy. Dockerfile, .dockerignore y render.yaml. 9 pruebas.
+- PWA y sitio: la dirección del backend se fija al compilar (API_URL) o al ejecutar (public/config.js); firebase.json con las reglas de /movil/ y su service worker; scripts/entrega-final/desplegar-sitio.sh; guía en DESPLIEGUE.md.
+
 ## [Emparejamiento del reloj por código] — 2026-12-01
 
 ### Añadido

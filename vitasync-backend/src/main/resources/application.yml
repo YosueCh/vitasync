@@ -1,5 +1,8 @@
 server:
-  port: 8081
+  # El hosting (Render, etc.) entrega el puerto en la variable PORT; en local sigue siendo 8081.
+  port: ${PORT:8081}
+  # Detrás del proxy del hosting: la IP real del cliente sale de X-Forwarded-For (la usa el límite de intentos del emparejamiento).
+  forward-headers-strategy: native
   error:
     # Las respuestas de error NUNCA llevan la pila de Java ni el mensaje interno (WB-HALLAZGO-5, Práctica 11). Con
     # spring-boot-devtools (modo desarrollo) el valor por omisión era «always»: se fijan aquí para que no dependa del modo.

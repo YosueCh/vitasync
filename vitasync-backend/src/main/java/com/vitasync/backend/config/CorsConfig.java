@@ -31,10 +31,26 @@ public class CorsConfig {
             "http://192.168.*.*:*",
             "http://10.*.*.*:*");
 
+    /** Orígenes adicionales separados por comas (CORS_ORIGENES): el sitio publicado, p. ej. https://vitasync-257d9.web.app */
+    @org.springframework.beans.factory.annotation.Value("${vitasync.cors.origenes-extra:}")
+    private String origenesExtra;
+
+    /** Convierte «https://a.web.app, https://b.com» en una lista limpia (se ignoran vacíos y comodines totales). */
+    static List<String> parsearExtra(String texto) {
+        if (texto == null || texto.isBlank()) return List.of();
+        return java.util.Arrays.stream(texto.split(",")).map(String::trim).filter(x -> !x.isEmpty() && !x.equals("*")).toList();
+    }
+
     /** La configuración de CORS de /api/**, reutilizable (también en las pruebas). */
     public static CorsFilter nuevoFiltro() {
+        return nuevoFiltro(List.of());
+    }
+
+    public static CorsFilter nuevoFiltro(List<String> extra) {
         CorsConfiguration c = new CorsConfiguration();
-        c.setAllowedOriginPatterns(ORIGENES);
+        List<String> todos = new java.util.ArrayList<>(ORIGENES);
+        todos.addAll(extra);
+        c.setAllowedOriginPatterns(todos);
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("*"));
         UrlBasedCorsConfigurationSource fuente = new UrlBasedCorsConfigurationSource();
@@ -44,7 +60,7 @@ public class CorsConfig {
 
     @Bean
     public FilterRegistrationBean<CorsFilter> corsComoFiltro() {
-        FilterRegistrationBean<CorsFilter> registro = new FilterRegistrationBean<>(nuevoFiltro());
+        FilterRegistrationBean<CorsFilter> registro = new FilterRegistrationBean<>(nuevoFiltro(parsearExtra(origenesExtra)));
         registro.setOrder(Ordered.HIGHEST_PRECEDENCE);
         return registro;
     }

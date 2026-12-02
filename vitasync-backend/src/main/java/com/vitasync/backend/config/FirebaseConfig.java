@@ -38,15 +38,50 @@ public class FirebaseConfig {
     private static final Logger log = LoggerFactory.getLogger(FirebaseConfig.class);
     private static final String CLAVE = "serviceAccountKey.json";
 
+    /** JSON completo de la cuenta de servicio en una variable (FIREBASE_CREDENTIALS_JSON). */
+    @org.springframework.beans.factory.annotation.Value("${vitasync.firebase.credenciales-json:}")
+    private String credencialesJson;
+
+    /** Ruta de un archivo con la cuenta de servicio (FIREBASE_CREDENTIALS_PATH), p. ej. un «secret file» de Render: /etc/secrets/serviceAccountKey.json. */
+    @org.springframework.beans.factory.annotation.Value("${vitasync.firebase.credenciales-ruta:}")
+    private String credencialesRuta;
+
+    /**
+     * De dónde salen las credenciales, en este orden: la variable con el JSON, el archivo indicado y, por omisión, serviceAccountKey.json en
+     * resources (desarrollo). Es lo que permite desplegar SIN meter la llave en el repositorio ni en la imagen. Devuelve vacío si no hay ninguna.
+     */
+    static java.util.Optional<byte[]> leerCredenciales(String json, String ruta, java.util.function.Supplier<byte[]> predeterminadas) {
+        if (json != null && !json.isBlank()) return java.util.Optional.of(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (ruta != null && !ruta.isBlank()) {
+            try {
+                return java.util.Optional.of(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(ruta.trim())));
+            } catch (IOException e) {
+                log.error("No se pudo leer el archivo de credenciales indicado ({}): {}", ruta, e.getMessage());
+                return java.util.Optional.empty();
+            }
+        }
+        return java.util.Optional.ofNullable(predeterminadas == null ? null : predeterminadas.get());
+    }
+
+    private static byte[] delClasspath() {
+        ClassPathResource recurso = new ClassPathResource(CLAVE);
+        if (!recurso.exists()) return null;
+        try (InputStream in = recurso.getInputStream()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     @Bean
     public Firestore firestore() {
-        ClassPathResource recurso = new ClassPathResource(CLAVE);
-        if (!recurso.exists()) {
+        java.util.Optional<byte[]> credenciales = leerCredenciales(credencialesJson, credencialesRuta, FirebaseConfig::delClasspath);
+        if (credenciales.isEmpty()) {
             log.warn("No se encontró {} en resources: los endpoints /api/smartwatch/* quedarán deshabilitados. "
                     + "Descárgalo desde la consola de Firebase y colócalo en src/main/resources/.", CLAVE);
             return null;
         }
-        try (InputStream cuentaServicio = recurso.getInputStream()) {
+        try (InputStream cuentaServicio = new java.io.ByteArrayInputStream(credenciales.get())) {
             FirebaseOptions opciones = FirebaseOptions.builder()
                     .setCredentials(GoogleCredentials.fromStream(cuentaServicio))
                     .build();

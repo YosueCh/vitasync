@@ -1,0 +1,18 @@
+# Blueprint de Render para el backend de VitaSync (New → Blueprint → este repositorio).
+# La llave de Firebase NO se escribe aquí: se agrega en el panel como «Secret File» con el nombre serviceAccountKey.json
+# (Render lo monta en /etc/secrets/serviceAccountKey.json).
+services:
+  - type: web
+    name: vitasync-api
+    runtime: docker
+    dockerfilePath: ./vitasync-backend/Dockerfile
+    dockerContext: ./vitasync-backend
+    plan: free
+    healthCheckPath: /api/firmware/ultima
+    autoDeploy: true
+    envVars:
+      - key: FIREBASE_CREDENTIALS_PATH
+        value: /etc/secrets/serviceAccountKey.json
+      # El sitio publicado en Firebase Hosting puede llamar a la API (separa varios con comas).
+      - key: CORS_ORIGENES
+        value: https://vitasync-257d9.web.app,https://vitasync-257d9.firebaseapp.com
