@@ -140,6 +140,23 @@ void main() {
   });
 
   group('SmartwatchApiService: servidor configurable y clave de dispositivo', () {
+    test('reloj vinculado y app reiniciada (sin cuenta activa): envía con la cuenta guardada al vincular', () async {
+      UsuarioActivo.limpiar();
+      late http.Request visto;
+      final s = _servicio(
+        MockClient((r) async {
+          visto = r;
+          return http.Response('{}', 200);
+        }),
+        _SensoresFalsos(_todo),
+        config: ConfiguracionServidor(host: 'h.onrender.com', puerto: 443, clave: 'k', usuarioId: 'cuenta-9', nombre: 'Ana'),
+      );
+
+      expect(await s.sincronizar(), isNotNull);
+      expect(visto.url.toString(), 'https://h.onrender.com/api/smartwatch/sync?usuarioId=cuenta-9');
+      expect(UsuarioActivo.id, 'cuenta-9');
+    });
+
     test('sincroniza a la dirección CONFIGURADA con la cabecera X-Clave-Dispositivo y la lectura medida', () async {
       late http.Request visto;
       final s = _servicio(MockClient((r) async {
@@ -178,7 +195,7 @@ void main() {
     test('servidor inalcanzable → mensaje con la dirección intentada', () async {
       final s = _servicio(MockClient((_) async => throw http.ClientException('sin red')), _SensoresFalsos(_todo));
       expect(await s.sincronizar(), isNull);
-      expect(s.ultimoError, 'No se pudo conectar a 192.168.1.50:8081.');
+      expect(s.ultimoError, startsWith('No se pudo conectar a 192.168.1.50:8081'));
     });
 
     test('sin cuenta elegida no hace nada', () async {

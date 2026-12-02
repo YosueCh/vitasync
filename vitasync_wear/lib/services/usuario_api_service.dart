@@ -14,7 +14,7 @@ import '../models/usuario.dart';
 /// La dirección sale de [ConfiguracionServidor] (la misma que usa la sincronización), no de un valor fijo: con un reloj físico el
 /// servidor es la IP de la PC, no `10.0.2.2` (que solo existe en el emulador).
 class UsuarioApiService {
-  UsuarioApiService({AlmacenConfiguracion? almacen, http.Client? cliente, Duration tiempoLimite = const Duration(seconds: 4)})
+  UsuarioApiService({AlmacenConfiguracion? almacen, http.Client? cliente, Duration tiempoLimite = const Duration(seconds: 40)})
       : _almacen = almacen ?? AlmacenSeguro(),
         _cliente = cliente ?? http.Client(),
         _timeout = tiempoLimite;

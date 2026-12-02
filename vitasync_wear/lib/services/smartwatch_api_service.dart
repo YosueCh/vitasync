@@ -20,7 +20,7 @@ class SmartwatchApiService {
     AlmacenConfiguracion? almacen,
     SensoresReloj? sensores,
     http.Client? cliente,
-    Duration tiempoLimite = const Duration(seconds: 4),
+    Duration tiempoLimite = const Duration(seconds: 40),
   })  : _almacen = almacen ?? AlmacenSeguro(),
         sensores = sensores ?? SensoresRelojAndroid(),
         _cliente = cliente ?? http.Client(),
@@ -44,10 +44,21 @@ class SmartwatchApiService {
   Future<ConfiguracionServidor> configuracion() => _almacen.cargar();
   Future<void> guardarConfiguracion(ConfiguracionServidor c) => _almacen.guardar(c);
 
+  /// La cuenta con la que se envía: la activa en esta sesión o, si el reloj ya está vinculado, la guardada al vincular
+  /// (así un reinicio de la app no deja al reloj «sin cuenta»).
+  String? _cuentaActiva(ConfiguracionServidor c) {
+    final id = UsuarioActivo.id ?? (c.tieneCuenta ? c.usuarioId : null);
+    if (UsuarioActivo.id == null && id != null) UsuarioActivo.establecer(id, c.nombre);
+    return id;
+  }
+
   Future<Metricas?> obtenerMetricas() async {
-    final usuarioId = UsuarioActivo.id;
-    if (usuarioId == null) return null;
     final c = await _almacen.cargar();
+    final usuarioId = _cuentaActiva(c);
+    if (usuarioId == null) {
+      ultimoError = 'Este reloj no está vinculado: ⚙ → Vincular con código.';
+      return null;
+    }
     try {
       final resp = await _cliente.get(Uri.parse('${c.base}/metrics?usuarioId=$usuarioId'), headers: _cabeceras(c)).timeout(_timeout);
       if (resp.statusCode == 200) {
@@ -60,17 +71,20 @@ class SmartwatchApiService {
         return null;
       }
       ultimoError = _mensajeDe(resp.statusCode);
-    } catch (_) {
-      ultimoError = 'No se pudo conectar a ${c.host}:${c.puerto}.';
+    } catch (e) {
+      ultimoError = 'No se pudo conectar a ${c.host}:${c.puerto} (${e.runtimeType}).';
     }
     return null;
   }
 
   /// Mide con los sensores del reloj (o simula lo que no se puede medir) y lo envía. Devuelve la lectura enviada o null si falló.
   Future<Metricas?> sincronizar({double? ultimoSueno}) async {
-    final usuarioId = UsuarioActivo.id;
-    if (usuarioId == null) return null;
     final c = await _almacen.cargar();
+    final usuarioId = _cuentaActiva(c);
+    if (usuarioId == null) {
+      ultimoError = 'Este reloj no está vinculado: ⚙ → Vincular con código.';
+      return null;
+    }
     final estado = await sensores.estado();
     final sensor = (estado.frecuenciaUsable || estado.pasosUsable) ? await sensores.leer() : const LecturaSensores();
     final lectura = construirLectura(estado: estado, sensor: sensor, ultimoSueno: ultimoSueno);
@@ -88,8 +102,8 @@ class SmartwatchApiService {
         return lectura.metricas; // el backend guardó justo esta lectura
       }
       ultimoError = _mensajeDe(resp.statusCode);
-    } catch (_) {
-      ultimoError = 'No se pudo conectar a ${c.host}:${c.puerto}.';
+    } catch (e) {
+      ultimoError = 'No se pudo conectar a ${c.host}:${c.puerto} (${e.runtimeType}).';
     }
     return null;
   }

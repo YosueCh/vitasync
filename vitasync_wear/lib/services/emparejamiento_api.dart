@@ -27,7 +27,7 @@ class ErrorEmparejamiento implements Exception {
 /// Es la ÚNICA llamada que el reloj hace sin credenciales: el servidor la deja pasar porque el código es de un solo uso, dura 5 minutos y
 /// bloquea los intentos fallidos repetidos (HTTP 429).
 class EmparejamientoApi {
-  EmparejamientoApi({http.Client? cliente, Duration tiempoLimite = const Duration(seconds: 6)})
+  EmparejamientoApi({http.Client? cliente, Duration tiempoLimite = const Duration(seconds: 40)})
       : _cliente = cliente ?? http.Client(),
         _timeout = tiempoLimite;
 
