@@ -27,7 +27,7 @@ class UsuarioApiService {
     final c = await _almacen.cargar();
     try {
       final resp = await _cliente.get(
-        Uri.parse('http://${c.host}:${c.puerto}/api/usuarios'),
+        Uri.parse('${c.origen}/api/usuarios'),
         headers: {if (c.tieneClave) 'X-Clave-Dispositivo': c.clave},
       ).timeout(_timeout);
       if (resp.statusCode == 200) {

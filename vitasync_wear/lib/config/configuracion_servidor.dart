@@ -22,8 +22,14 @@ class ConfiguracionServidor {
   final String usuarioId;
   final String nombre;
 
+  /// Dirección de un servidor: con el puerto 443 es un servidor público con HTTPS (p. ej. Render) y se usa https://host sin puerto;
+  /// con cualquier otro, la red local de siempre (http://host:puerto).
+  static String origenDe(String host, int puerto) => puerto == 443 ? 'https://$host' : 'http://$host:$puerto';
+
+  String get origen => origenDe(host, puerto);
+
   /// Base de las rutas del reloj.
-  String get base => 'http://$host:$puerto/api/smartwatch';
+  String get base => '$origen/api/smartwatch';
   bool get tieneClave => clave.isNotEmpty;
 
   /// El reloj ya está emparejado con una cuenta (tiene su id y la clave de dispositivo).

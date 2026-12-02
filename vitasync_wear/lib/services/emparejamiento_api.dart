@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/configuracion_servidor.dart';
+
 /// La cuenta a la que quedó emparejado este reloj.
 class CuentaEmparejada {
   const CuentaEmparejada({required this.usuarioId, required this.nombre, required this.clave});
@@ -43,13 +45,13 @@ class EmparejamientoApi {
     try {
       r = await _cliente
           .post(
-            Uri.parse('http://$host:$puerto/api/smartwatch/emparejar/canjear'),
+            Uri.parse('${ConfiguracionServidor.origenDe(host, puerto)}/api/smartwatch/emparejar/canjear'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'codigo': codigo.trim()}),
           )
           .timeout(_timeout);
     } catch (_) {
-      throw ErrorEmparejamiento('No se pudo conectar a $host:$puerto. Revisa la IP y que estén en el mismo Wi-Fi.');
+      throw ErrorEmparejamiento('No se pudo conectar a $host:$puerto. Revisa la dirección y la conexión (con un servidor público el primer intento puede tardar un minuto).');
     }
     Map<String, dynamic>? cuerpo;
     try {

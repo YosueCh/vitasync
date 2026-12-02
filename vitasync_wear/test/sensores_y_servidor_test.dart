@@ -221,6 +221,13 @@ void main() {
     test('la base se arma con host y puerto', () {
       expect(ConfiguracionServidor(host: '10.0.0.5', puerto: 9000, clave: '').base, 'http://10.0.0.5:9000/api/smartwatch');
     });
+
+    test('con el puerto 443 es un servidor público con HTTPS y sin puerto en la dirección', () {
+      final c = ConfiguracionServidor(host: 'vitasync-api-28xe.onrender.com', puerto: 443, clave: '');
+      expect(c.base, 'https://vitasync-api-28xe.onrender.com/api/smartwatch');
+      expect(c.origen, 'https://vitasync-api-28xe.onrender.com');
+      expect(ConfiguracionServidor.validar('vitasync-api-28xe.onrender.com', '443'), isNull);
+    });
   });
 
   pruebasUsuarios();

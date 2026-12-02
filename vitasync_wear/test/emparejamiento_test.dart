@@ -32,6 +32,16 @@ SmartwatchApiService _api(AlmacenEnMemoria almacen) =>
 
 void main() {
   group('EmparejamientoApi.canjear', () {
+    test('con el puerto 443 canjea por HTTPS contra el servidor público', () async {
+      late http.Request visto;
+      final api = EmparejamientoApi(cliente: MockClient((r) async {
+        visto = r;
+        return _json(_ok);
+      }));
+      await api.canjear(host: 'vitasync-api-28xe.onrender.com', puerto: 443, codigo: '123456');
+      expect(visto.url.toString(), 'https://vitasync-api-28xe.onrender.com/api/smartwatch/emparejar/canjear');
+    });
+
     test('éxito: manda el código al servidor indicado y entrega cuenta y clave', () async {
       late http.Request visto;
       final api = EmparejamientoApi(cliente: MockClient((r) async {
@@ -70,7 +80,7 @@ void main() {
       final api = EmparejamientoApi(cliente: MockClient((_) async => throw http.ClientException('x')));
       await expectLater(
         api.canjear(host: '10.9.9.9', puerto: 8081, codigo: '123456'),
-        throwsA(isA<ErrorEmparejamiento>().having((e) => e.mensaje, 'mensaje', allOf(contains('10.9.9.9:8081'), contains('Wi-Fi')))),
+        throwsA(isA<ErrorEmparejamiento>().having((e) => e.mensaje, 'mensaje', allOf(contains('10.9.9.9:8081'), contains('conexión')))),
       );
     });
 
