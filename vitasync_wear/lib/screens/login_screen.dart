@@ -18,7 +18,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _hasPin = false;
   bool _biometricsAvailable = false;
 
-  int _pinLength = 4;
+  /// El PIN del reloj es siempre de 4 dígitos (ya no se puede elegir 6).
+  static const int _pinLength = 4;
   String _entered = '';
   String? _firstEntry; // primer PIN capturado durante la configuración
   String? _error;
@@ -139,10 +140,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 2),
                 Text(_title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                if (!_hasPin && _firstEntry == null) _PinLengthSelector(
-                  value: _pinLength,
-                  onChanged: (v) => setState(() => _pinLength = v),
-                ),
                 const SizedBox(height: 4),
                 _PinDots(length: _pinLength, filled: _entered.length),
                 const SizedBox(height: 2),
@@ -171,30 +168,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _PinLengthSelector extends StatelessWidget {
-  const _PinLengthSelector({required this.value, required this.onChanged});
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 6,
-      children: [4, 6].map((n) {
-        final selected = value == n;
-        return ChoiceChip(
-          label: Text('$n dígitos', style: const TextStyle(fontSize: 9)),
-          selected: selected,
-          onSelected: (_) => onChanged(n),
-          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-          visualDensity: VisualDensity.compact,
-        );
-      }).toList(),
     );
   }
 }

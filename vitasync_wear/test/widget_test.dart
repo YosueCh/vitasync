@@ -22,4 +22,13 @@ void main() {
     expect(find.text('Crea tu PIN'), findsOneWidget);
     expect(find.byIcon(Icons.lock), findsOneWidget);
   });
+
+  testWidgets('El PIN del reloj es de 4 dígitos: no hay opción de 6 y se muestran 4 puntos', (WidgetTester tester) async {
+    await tester.pumpWidget(const SmartwatchAuthApp());
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('6 dígitos'), findsNothing);
+    expect(find.textContaining('4 dígitos'), findsNothing, reason: 'ya no se ofrece elegir la longitud');
+    expect(find.byType(ChoiceChip), findsNothing);
+  });
 }
