@@ -11,6 +11,7 @@ import { SmartTvPantalla } from './pages/smart-tv-pantalla/smart-tv-pantalla';
 import { Acceso } from './pages/acceso/acceso';
 import { Consulta } from './pages/consulta/consulta';
 import { Roles } from './pages/roles/roles';
+import { Panel } from './pages/panel/panel';
 import { authGuard, rolGuard } from './core/auth.interceptor';
 
 /**
@@ -28,6 +29,7 @@ export const routes: Routes = [
   { path: 'usuarios', component: GestionUsuarios, title: 'VitaSync — Gestión de Usuarios', canActivate: [rolGuard('admin')] },
   // Por rol (el backend lo vuelve a comprobar): el médico atiende pacientes, el paciente ve su salud y su chat, el administrador asigna roles.
   { path: 'consulta', component: Consulta, title: 'VitaSync — Pacientes y chat', canActivate: [rolGuard('paciente', 'medico', 'admin')] },
+  { path: 'panel', component: Panel, title: 'VitaSync — Panel de pacientes', canActivate: [rolGuard('medico', 'admin')] },
   { path: 'roles', component: Roles, title: 'VitaSync — Roles', canActivate: [rolGuard('admin')] },
   { path: 'smart-tv', component: SmartTv, title: 'VitaSync — Enlazar Smart TV' },
   { path: 'smart-tv-pantalla', component: SmartTvPantalla, title: 'VitaSync — Pantalla de TV' },

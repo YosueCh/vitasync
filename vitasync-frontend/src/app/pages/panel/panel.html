@@ -1,0 +1,94 @@
+<section class="section--dark page-hero">
+  <div class="container">
+    <span class="eyebrow"><span class="dot"></span> Médico</span>
+    <h1>Panel de pacientes</h1>
+    <p class="page-hero__lead">Todos tus pacientes de un vistazo: sus datos y lo que mide su reloj. Los que necesitan atención aparecen primero.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+
+    <div class="pn-resumen" role="group" aria-label="Resumen">
+      <div class="pn-kpi"><span id="kpi-total">{{ resumen().total }}</span><small>Pacientes</small></div>
+      <div class="pn-kpi"><span id="kpi-datos">{{ resumen().conDatos }}</span><small>Con datos del reloj</small></div>
+      <div class="pn-kpi pn-kpi--alerta"><span id="kpi-alertas">{{ resumen().alertas + resumen().atencion }}</span><small>Requieren atención</small></div>
+      <div class="pn-kpi"><span id="kpi-sin">{{ resumen().sinDatos }}</span><small>Sin datos</small></div>
+    </div>
+
+    <div class="pn-barra">
+      <div class="pn-filtros" role="tablist" aria-label="Filtrar pacientes">
+        <button type="button" [class.is-activo]="filtro() === 'todos'" (click)="cambiarFiltro('todos')">Todos</button>
+        <button type="button" id="filtro-alertas" [class.is-activo]="filtro() === 'alertas'" (click)="cambiarFiltro('alertas')">Requieren atención</button>
+        <button type="button" [class.is-activo]="filtro() === 'sin-datos'" (click)="cambiarFiltro('sin-datos')">Sin datos</button>
+      </div>
+      <span class="pn-nota">
+        @if (actualizado()) { Actualizado {{ actualizado() | date: 'mediumTime' }} · se refresca cada 20 s }
+        <button type="button" class="btn-mini" (click)="actualizar()">Actualizar</button>
+      </span>
+    </div>
+
+    @if (error()) { <p class="form__error" role="alert">{{ error() }}</p> }
+    @if (cargando() && fichas().length === 0) { <p class="pn-nota">Cargando pacientes…</p> }
+    @if (!cargando() && visibles().length === 0 && !error()) {
+      <p class="pn-nota" id="panel-vacio">{{ fichas().length === 0 ? 'Todavía no hay pacientes registrados.' : 'Ningún paciente coincide con este filtro.' }}</p>
+    }
+
+    <div class="pn-grid">
+      @for (f of visibles(); track f.cuenta.id) {
+        <article class="card pn-ficha" [attr.data-estado]="f.evaluacion.estado" [attr.data-paciente]="f.cuenta.username">
+          <header class="pn-cab">
+            <div class="pn-avatar" aria-hidden="true">{{ inicial(f.cuenta) }}</div>
+            <div class="pn-quien">
+              <h2>{{ f.cuenta.nombreCompleto }}</h2>
+              <small>&#64;{{ f.cuenta.username }}</small>
+            </div>
+            <span class="pn-estado pn-estado--{{ f.evaluacion.estado }}">{{ etiquetaEstado(f.evaluacion.estado) }}</span>
+          </header>
+
+          <p class="pn-personal">
+            Alta: {{ f.cuenta.fechaCreacion | date: 'mediumDate' }}
+            · Último acceso: {{ f.cuenta.ultimoInicioSesion ? (f.cuenta.ultimoInicioSesion | date: 'short') : 'nunca' }}
+          </p>
+
+          @if (f.ultima; as m) {
+            <div class="pn-metricas">
+              <div [attr.title]="origen(m, 'frecuenciaCardiaca') ?? ''"><b>{{ m.frecuenciaCardiaca }}</b><small>lpm</small><i class="pn-origen pn-origen--{{ origen(m, 'frecuenciaCardiaca') }}"></i></div>
+              <div [attr.title]="origen(m, 'pasos') ?? ''"><b>{{ m.pasos }}</b><small>pasos</small><i class="pn-origen pn-origen--{{ origen(m, 'pasos') }}"></i></div>
+              <div [attr.title]="origen(m, 'calorias') ?? ''"><b>{{ m.calorias }}</b><small>kcal</small><i class="pn-origen pn-origen--{{ origen(m, 'calorias') }}"></i></div>
+              @if (m.distanciaKm !== undefined) {
+                <div [attr.title]="origen(m, 'distancia') ?? ''"><b>{{ m.distanciaKm }}</b><small>km</small><i class="pn-origen pn-origen--{{ origen(m, 'distancia') }}"></i></div>
+              }
+              <div [attr.title]="origen(m, 'sueno') ?? ''"><b>{{ m['sueñoHoras'] }}</b><small>h sueño</small><i class="pn-origen pn-origen--{{ origen(m, 'sueno') }}"></i></div>
+              @if (m.nivelActividad) {
+                <div [attr.title]="origen(m, 'actividad') ?? ''"><b class="pn-texto">{{ m.nivelActividad }}</b><small>actividad</small><i class="pn-origen pn-origen--{{ origen(m, 'actividad') }}"></i></div>
+              }
+            </div>
+            @if (f.serieFC) {
+              <svg class="pn-linea" viewBox="0 0 120 32" preserveAspectRatio="none" role="img" aria-label="Frecuencia cardíaca reciente">
+                <polyline [attr.points]="f.serieFC" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+            }
+            <p class="pn-nota">Última lectura {{ hace(m) }} · batería {{ m.bateria }} %</p>
+          } @else {
+            <p class="pn-nota pn-sin">Este paciente todavía no ha sincronizado su reloj.</p>
+          }
+
+          @if (f.evaluacion.motivos.length && f.ultima) {
+            <ul class="pn-motivos">
+              @for (t of f.evaluacion.motivos; track t) { <li>{{ t }}</li> }
+            </ul>
+          }
+
+          <a class="btn btn-primary pn-ver" [routerLink]="['/consulta']" [queryParams]="{ paciente: f.cuenta.id }">Ver detalle y chat</a>
+        </article>
+      }
+    </div>
+
+    <p class="pn-leyenda">
+      Origen de cada dato: <i class="pn-origen pn-origen--real"></i> medido por el reloj ·
+      <i class="pn-origen pn-origen--estimado"></i> estimado a partir de otro dato ·
+      <i class="pn-origen pn-origen--simulado"></i> simulado (no es una medición). Los estados son una ayuda de supervisión, no un diagnóstico.
+    </p>
+  </div>
+</section>

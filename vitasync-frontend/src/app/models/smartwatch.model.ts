@@ -19,7 +19,14 @@ export interface Metricas {
   frecuenciaCardiaca: number; // bpm
   bateria: number; // %
   timestamp: string; // ISO
+  /** Opcionales (relojes de versiones anteriores no los mandan). */
+  distanciaKm?: number;
+  nivelActividad?: 'reposo' | 'ligera' | 'moderada' | 'intensa';
+  /** De dónde salió cada dato: «real» (sensor), «estimado» (calculado) o «simulado» (de ejemplo). */
+  origenes?: Partial<Record<'frecuenciaCardiaca' | 'pasos' | 'calorias' | 'sueno' | 'bateria' | 'distancia' | 'actividad', Origen>>;
 }
+
+export type Origen = 'real' | 'estimado' | 'simulado';
 
 /** Metas y avisos que el sistema envía de regreso al reloj. */
 export interface Metas {

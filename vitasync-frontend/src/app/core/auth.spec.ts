@@ -195,8 +195,8 @@ describe('Pantalla «Iniciar sesión»', () => {
     mock.expectNone(URL_ENTRAR);
   });
 
-  it('el administrador, al entrar, cae en «Roles» (y el médico en su consulta)', async () => {
-    for (const [rol, destino] of [['admin', '/roles'], ['medico', '/consulta']] as const) {
+  it('el administrador, al entrar, cae en «Roles» (y el médico en su panel)', async () => {
+    for (const [rol, destino] of [['admin', '/roles'], ['medico', '/panel']] as const) {
       TestBed.resetTestingModule();
       const { el, fixture, mock, router, escribir } = montar();
       escribir('#acceso-correo', 'x@uteq.test');

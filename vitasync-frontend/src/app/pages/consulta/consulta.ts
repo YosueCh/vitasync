@@ -1,7 +1,9 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { estadisticaFC, evaluarSalud, haceCuanto, puntosLinea } from '../../core/salud';
 import { Metricas } from '../../models/smartwatch.model';
 import { Usuario } from '../../models/usuario.model';
 import { ConsultaService, Emisor, MensajeChat } from '../../services/consulta.service';
@@ -23,6 +25,7 @@ export class Consulta implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly consulta = inject(ConsultaService);
   private readonly activo = inject(UsuarioActivoService);
+  private readonly ruta = inject(ActivatedRoute);
 
   readonly rol = this.auth.rol;
   readonly esMedico = computed(() => this.rol() === 'medico' || this.rol() === 'admin');
@@ -43,6 +46,21 @@ export class Consulta implements OnInit, OnDestroy {
   readonly enviando = signal(false);
   readonly cargandoPacientes = signal(false);
 
+  /** Estado y estadísticas calculados con las últimas lecturas (el panel del médico usa las mismas reglas). */
+  readonly evaluacion = computed(() => evaluarSalud(this.metricas()));
+  readonly estadistica = computed(() => estadisticaFC(this.historial()));
+  readonly serieFC = computed(() =>
+    puntosLinea(
+      this.historial().filter((m) => m.frecuenciaCardiaca > 0).map((m) => m.frecuenciaCardiaca).reverse(),
+      240,
+      56,
+    ),
+  );
+
+  hace(timestamp: string | undefined): string {
+    return haceCuanto(timestamp);
+  }
+
   private ultimoId = 0;
   private temporizadores: ReturnType<typeof setInterval>[] = [];
 
@@ -62,6 +80,10 @@ export class Consulta implements OnInit, OnDestroy {
         next: (lista) => {
           this.cuentas.set(lista);
           this.cargandoPacientes.set(false);
+          // Si se llegó desde el panel («Ver detalle y chat»), ese paciente ya queda elegido.
+          const pedido = this.ruta.snapshot.queryParamMap.get('paciente');
+          const elegido = pedido ? this.pacientes().find((u) => u.id === pedido) : undefined;
+          if (elegido) this.elegir(elegido);
         },
         error: () => {
           this.error.set('No se pudo cargar la lista de pacientes.');
@@ -150,7 +172,7 @@ export class Consulta implements OnInit, OnDestroy {
       next: (m) => this.seleccionado()?.id === p.id && this.metricas.set(m),
       error: () => undefined,
     });
-    this.consulta.historial(p.id).subscribe({
+    this.consulta.historial(p.id, 30).subscribe({
       next: (h) => this.seleccionado()?.id === p.id && this.historial.set(h),
       error: () => undefined,
     });

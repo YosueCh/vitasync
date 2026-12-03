@@ -44,16 +44,38 @@
         <div class="card">
           <h2>Resumen de salud — {{ seleccionado()!.nombreCompleto }}</h2>
           @if (metricas(); as m) {
+            <div class="cs-estado cs-estado--{{ evaluacion().estado }}" id="estado-salud">
+              <strong>{{ { normal: 'Normal', atencion: 'Atención', alerta: 'Alerta', 'sin-datos': 'Sin datos' }[evaluacion().estado] }}</strong>
+              @for (t of evaluacion().motivos; track t) { <span>{{ t }}</span> }
+            </div>
             <div class="cs-metricas">
-              <div><span class="cs-valor" id="m-fc">{{ m.frecuenciaCardiaca }}</span><span>bpm</span></div>
-              <div><span class="cs-valor" id="m-pasos">{{ m.pasos }}</span><span>pasos</span></div>
-              <div><span class="cs-valor">{{ m.calorias }}</span><span>kcal</span></div>
-              <div><span class="cs-valor">{{ m['sueñoHoras'] }}</span><span>h de sueño</span></div>
+              <div><span class="cs-valor" id="m-fc">{{ m.frecuenciaCardiaca }}</span><span>lpm</span><i class="cs-origen cs-origen--{{ m.origenes?.frecuenciaCardiaca }}" [attr.title]="m.origenes?.frecuenciaCardiaca ?? ''"></i></div>
+              <div><span class="cs-valor" id="m-pasos">{{ m.pasos }}</span><span>pasos</span><i class="cs-origen cs-origen--{{ m.origenes?.pasos }}" [attr.title]="m.origenes?.pasos ?? ''"></i></div>
+              <div><span class="cs-valor">{{ m.calorias }}</span><span>kcal</span><i class="cs-origen cs-origen--{{ m.origenes?.calorias }}" [attr.title]="m.origenes?.calorias ?? ''"></i></div>
+              @if (m.distanciaKm !== undefined) {
+                <div><span class="cs-valor" id="m-distancia">{{ m.distanciaKm }}</span><span>km</span><i class="cs-origen cs-origen--{{ m.origenes?.distancia }}" [attr.title]="m.origenes?.distancia ?? ''"></i></div>
+              }
+              <div><span class="cs-valor">{{ m['sueñoHoras'] }}</span><span>h de sueño</span><i class="cs-origen cs-origen--{{ m.origenes?.sueno }}" [attr.title]="m.origenes?.sueno ?? ''"></i></div>
+              @if (m.nivelActividad) {
+                <div><span class="cs-valor cs-valor--texto" id="m-actividad">{{ m.nivelActividad }}</span><span>actividad</span><i class="cs-origen cs-origen--{{ m.origenes?.actividad }}" [attr.title]="m.origenes?.actividad ?? ''"></i></div>
+              }
               <div><span class="cs-valor">{{ m.bateria }}%</span><span>batería</span></div>
             </div>
-            <p class="cs-nota">Última lectura: {{ m.timestamp | date: 'medium' }}</p>
+            <p class="cs-nota">Última lectura {{ hace(m.timestamp) }} ({{ m.timestamp | date: 'medium' }}). Punto verde = medido · naranja = estimado · gris = simulado.</p>
           } @else {
             <p class="cs-nota" id="sin-lecturas">Aún no hay lecturas del reloj de esta persona.</p>
+          }
+          @if (estadistica(); as e) {
+            <div class="cs-stats" id="estadistica-fc">
+              <div><b>{{ e.minima }}</b><small>FC mínima</small></div>
+              <div><b>{{ e.promedio }}</b><small>FC promedio</small></div>
+              <div><b>{{ e.maxima }}</b><small>FC máxima</small></div>
+              <div><b>{{ e.reposo }}</b><small>FC en reposo (est.)</small></div>
+            </div>
+            <svg class="cs-linea" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="Frecuencia cardíaca de las últimas lecturas">
+              <polyline [attr.points]="serieFC()" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+            </svg>
+            <p class="cs-nota">{{ e.muestras }} lecturas medidas (las simuladas no cuentan).</p>
           }
           @if (historial().length > 1) {
             <details class="cs-historial">
