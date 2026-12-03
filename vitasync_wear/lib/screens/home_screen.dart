@@ -99,6 +99,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return l.hayReales ? 'Medido: ${l.reales.join(", ")}. Simulado: ${l.simuladas.join(", ")}' : 'Valores simulados';
   }
 
+  /// Lo que se mide además de pasos y ritmo: la distancia (estimada de los pasos) y el nivel de actividad (acelerómetro).
+  String _textoExtra() {
+    final m = _api.ultimaLectura?.metricas;
+    if (m == null) return '';
+    final partes = [
+      if (m.nivelActividad != null) 'Actividad: ${m.nivelActividad}',
+      if (m.distanciaKm != null) '${m.distanciaKm!.toStringAsFixed(2)} km',
+    ];
+    return partes.join(' · ');
+  }
+
   Future<void> _cargarMetricas() async {
     final m = await _api.obtenerMetricas();
     if (!mounted) return;
@@ -212,6 +223,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(top: 3),
                       child: Text(_textoFuente(), key: const Key('fuente-datos'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 7, color: Colors.white54)),
                     ),
+                  if (_textoExtra().isNotEmpty)
+                    Text(_textoExtra(), key: const Key('extra-datos'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 8, color: Colors.tealAccent)),
                   if (_sensores?.faltaPermiso ?? false)
                     SizedBox(
                       height: 22,

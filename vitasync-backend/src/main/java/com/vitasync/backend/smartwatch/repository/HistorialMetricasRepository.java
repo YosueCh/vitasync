@@ -42,6 +42,9 @@ public class HistorialMetricasRepository {
         doc.put("suenoHoras", m.sueñoHoras());
         doc.put("frecuenciaCardiaca", m.frecuenciaCardiaca());
         doc.put("bateria", m.bateria());
+        if (m.distanciaKm() != null) doc.put("distanciaKm", m.distanciaKm());
+        if (m.nivelActividad() != null) doc.put("nivelActividad", m.nivelActividad());
+        if (m.origenes() != null) doc.put("origenes", m.origenes());
         doc.put("timestamp", momento.toString());
         doc.put("ts", momento.toEpochMilli());
         try {
@@ -93,7 +96,19 @@ public class HistorialMetricasRepository {
                 numero(d, "suenoHoras").doubleValue(),
                 numero(d, "frecuenciaCardiaca").intValue(),
                 numero(d, "bateria").intValue(),
-                texto == null ? null : Instant.parse(texto));
+                texto == null ? null : Instant.parse(texto),
+                d.get("distanciaKm") instanceof Number n ? n.doubleValue() : null,
+                d.getString("nivelActividad"),
+                origenesDe(d.get("origenes")));
+    }
+
+    private static java.util.Map<String, String> origenesDe(Object crudo) {
+        if (!(crudo instanceof java.util.Map<?, ?> mapa)) return null;
+        java.util.Map<String, String> r = new java.util.HashMap<>();
+        mapa.forEach((k, v) -> {
+            if (k instanceof String clave && v instanceof String valor) r.put(clave, valor);
+        });
+        return r; // el DTO vuelve a validarlos
     }
 
     private static Number numero(QueryDocumentSnapshot d, String campo) {

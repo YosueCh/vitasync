@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:smartwatch_auth/auth/usuario_activo.dart';
 import 'package:smartwatch_auth/config/configuracion_servidor.dart';
+import 'package:smartwatch_auth/models/metricas.dart';
 import 'package:smartwatch_auth/screens/configuracion_screen.dart';
 import 'package:smartwatch_auth/screens/home_screen.dart';
 import 'package:smartwatch_auth/services/sensores_reloj.dart';
@@ -48,6 +49,54 @@ void main() {
   tearDown(UsuarioActivo.limpiar);
 
   group('construirLectura: qué es medido, qué estimado y qué simulado', () {
+    test('distancia (estimada de los pasos), nivel de actividad (acelerómetro) y origen de cada dato viajan en la lectura', () {
+      final r = construirLectura(
+        estado: _todo,
+        sensor: const LecturaSensores(frecuenciaCardiaca: 72, pasos: 2000, movimiento: 2.1, bateria: 64),
+        ultimoSueno: 7.0,
+      );
+      expect(r.metricas.distanciaKm, 1.5, reason: '2000 pasos × 0,75 m');
+      expect(r.metricas.nivelActividad, 'moderada');
+      expect(r.reales, contains('actividad'));
+      expect(r.metricas.origenes, {
+        'frecuenciaCardiaca': 'real',
+        'pasos': 'real',
+        'bateria': 'real',
+        'actividad': 'real',
+        'calorias': 'estimado',
+        'distancia': 'estimado',
+        'sueno': 'simulado',
+      });
+      final json = r.metricas.toJson();
+      expect(json['distanciaKm'], 1.5);
+      expect(json['nivelActividad'], 'moderada');
+      expect((json['origenes'] as Map)['pasos'], 'real');
+    });
+
+    test('sin acelerómetro no se inventa el nivel de actividad; con pasos simulados la distancia es simulada', () {
+      final r = construirLectura(estado: const EstadoSensores(), sensor: const LecturaSensores(), azar: Random(3));
+      expect(r.metricas.nivelActividad, isNull);
+      expect(r.metricas.toJson().containsKey('nivelActividad'), isFalse);
+      expect(r.metricas.origenes!['distancia'], 'simulado');
+      expect(r.metricas.origenes!.containsKey('actividad'), isFalse);
+    });
+
+    test('nivelDeMovimiento: umbrales de reposo, ligera, moderada e intensa', () {
+      expect([0.0, 0.29, 0.3, 1.49, 1.5, 3.99, 4.0, 9.0].map(nivelDeMovimiento).toList(),
+          ['reposo', 'reposo', 'ligera', 'ligera', 'moderada', 'moderada', 'intensa', 'intensa']);
+    });
+
+    test('Metricas.fromJson lee los campos nuevos y acepta respuestas antiguas sin ellos', () {
+      final nueva = Metricas.fromJson({'pasos': 1, 'distanciaKm': 0.5, 'nivelActividad': 'ligera', 'origenes': {'pasos': 'real'}});
+      expect(nueva.distanciaKm, 0.5);
+      expect(nueva.nivelActividad, 'ligera');
+      expect(nueva.origenes, {'pasos': 'real'});
+      final vieja = Metricas.fromJson({'pasos': 1});
+      expect(vieja.distanciaKm, isNull);
+      expect(vieja.nivelActividad, isNull);
+      expect(vieja.origenes, isNull);
+    });
+
     test('con sensores y permisos: frecuencia, pasos y batería reales; calorías estimadas de los pasos; sueño simulado', () {
       final r = construirLectura(estado: _todo, sensor: const LecturaSensores(frecuenciaCardiaca: 72, pasos: 1500, bateria: 64), ultimoSueno: 7.4);
       expect(r.metricas.frecuenciaCardiaca, 72);
@@ -56,7 +105,7 @@ void main() {
       expect(r.metricas.calorias, 60, reason: '1500 pasos × 0,04');
       expect(r.metricas.suenoHoras, 7.4, reason: 'se conserva el último valor conocido');
       expect(r.reales, containsAll(['frecuencia cardíaca', 'pasos', 'batería']));
-      expect(r.estimadas, ['calorías']);
+      expect(r.estimadas, ['calorías', 'distancia']);
       expect(r.simuladas, ['sueño']);
     });
 

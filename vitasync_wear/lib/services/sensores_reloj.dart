@@ -9,6 +9,7 @@ class EstadoSensores {
   const EstadoSensores({
     this.frecuenciaDisponible = false,
     this.pasosDisponible = false,
+    this.movimientoDisponible = false,
     this.permisoCardiaco = false,
     this.permisoActividad = false,
     this.bateria = -1,
@@ -17,6 +18,7 @@ class EstadoSensores {
   factory EstadoSensores.deMapa(Map<Object?, Object?> m) => EstadoSensores(
         frecuenciaDisponible: m['frecuenciaDisponible'] == true,
         pasosDisponible: m['pasosDisponible'] == true,
+        movimientoDisponible: m['movimientoDisponible'] == true,
         permisoCardiaco: m['permisoCardiaco'] == true,
         permisoActividad: m['permisoActividad'] == true,
         bateria: (m['bateria'] as num?)?.toInt() ?? -1,
@@ -24,6 +26,7 @@ class EstadoSensores {
 
   final bool frecuenciaDisponible;
   final bool pasosDisponible;
+  final bool movimientoDisponible;
   final bool permisoCardiaco;
   final bool permisoActividad;
   final int bateria;
@@ -41,10 +44,13 @@ class EstadoSensores {
 
 /// Una lectura cruda: null en lo que no se pudo medir.
 class LecturaSensores {
-  const LecturaSensores({this.frecuenciaCardiaca, this.pasos, this.bateria = -1});
+  const LecturaSensores({this.frecuenciaCardiaca, this.pasos, this.movimiento, this.bateria = -1});
 
   final int? frecuenciaCardiaca;
   final int? pasos;
+
+  /// Desviación estándar de la aceleración (m/s²) medida ~3 s con el acelerómetro; null si el reloj no lo tiene.
+  final double? movimiento;
   final int bateria;
 }
 
@@ -91,6 +97,7 @@ class SensoresRelojAndroid implements SensoresReloj {
       return LecturaSensores(
         frecuenciaCardiaca: (m['frecuenciaCardiaca'] as num?)?.toInt(),
         pasos: (m['pasos'] as num?)?.toInt(),
+        movimiento: (m['movimiento'] as num?)?.toDouble(),
         bateria: (m['bateria'] as num?)?.toInt() ?? -1,
       );
     } on MissingPluginException {
@@ -99,6 +106,17 @@ class SensoresRelojAndroid implements SensoresReloj {
       return const LecturaSensores();
     }
   }
+}
+
+/// Longitud media del paso de un adulto (m): con ella la distancia se ESTIMA a partir de los pasos.
+const double longitudPasoMetros = 0.75;
+
+/// Nivel de actividad según el movimiento (desviación estándar de la aceleración, m/s²) que mide el acelerómetro.
+String nivelDeMovimiento(double movimiento) {
+  if (movimiento < 0.3) return 'reposo';
+  if (movimiento < 1.5) return 'ligera';
+  if (movimiento < 4.0) return 'moderada';
+  return 'intensa';
 }
 
 /// Qué parte de la lectura enviada es medida y cuál no.
@@ -172,8 +190,41 @@ ResultadoLectura construirLectura({
   final sueno = ultimoSueno ?? 7.0;
   simuladas.add('sueño');
 
+  // Distancia: pasos × longitud media del paso. Es una estimación si los pasos son reales; simulada si los pasos lo son.
+  final distanciaKm = double.parse((pasos * longitudPasoMetros / 1000).toStringAsFixed(2));
+  (reales.contains('pasos') ? estimadas : simuladas).add('distancia');
+
+  // Nivel de actividad: lo mide el acelerómetro; si el reloj no lo tiene no se envía (no se inventa).
+  final movimiento = sensor.movimiento;
+  final String? nivel = movimiento == null ? null : nivelDeMovimiento(movimiento);
+  if (nivel != null) reales.add('actividad');
+
+  const claves = {
+    'frecuencia cardíaca': 'frecuenciaCardiaca',
+    'pasos': 'pasos',
+    'calorías': 'calorias',
+    'sueño': 'sueno',
+    'batería': 'bateria',
+    'distancia': 'distancia',
+    'actividad': 'actividad',
+  };
+  final origenes = <String, String>{
+    for (final e in reales) if (claves[e] != null) claves[e]!: 'real',
+    for (final e in estimadas) if (claves[e] != null) claves[e]!: 'estimado',
+    for (final e in simuladas) if (claves[e] != null) claves[e]!: 'simulado',
+  };
+
   return ResultadoLectura(
-    Metricas(pasos: pasos, calorias: calorias, suenoHoras: sueno, frecuenciaCardiaca: fc, bateria: bateria),
+    Metricas(
+      pasos: pasos,
+      calorias: calorias,
+      suenoHoras: sueno,
+      frecuenciaCardiaca: fc,
+      bateria: bateria,
+      distanciaKm: distanciaKm,
+      nivelActividad: nivel,
+      origenes: origenes,
+    ),
     reales: reales, estimadas: estimadas, simuladas: simuladas,
   );
 }

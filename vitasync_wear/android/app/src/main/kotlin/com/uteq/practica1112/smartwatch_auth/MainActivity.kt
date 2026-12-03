@@ -76,6 +76,7 @@ class MainActivity : FlutterFragmentActivity() {
         return mapOf(
             "frecuenciaDisponible" to (sm.getDefaultSensor(Sensor.TYPE_HEART_RATE) != null),
             "pasosDisponible" to (sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null),
+            "movimientoDisponible" to (sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null),
             "permisoCardiaco" to concedido(permisoCardiaco()),
             "permisoActividad" to (Build.VERSION.SDK_INT < 29 || concedido(Manifest.permission.ACTIVITY_RECOGNITION)),
             "bateria" to bateria(),
@@ -109,7 +110,7 @@ class MainActivity : FlutterFragmentActivity() {
     private fun leer(resultado: MethodChannel.Result) {
         val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val manejador = Handler(Looper.getMainLooper())
-        val datos = mutableMapOf<String, Any?>("frecuenciaCardiaca" to null, "pasos" to null, "bateria" to bateria())
+        val datos = mutableMapOf<String, Any?>("frecuenciaCardiaca" to null, "pasos" to null, "movimiento" to null, "bateria" to bateria())
         val escuchas = mutableListOf<SensorEventListener>()
         var pendientes = 0
         var respondido = false
@@ -143,8 +144,36 @@ class MainActivity : FlutterFragmentActivity() {
 
         escuchar(Sensor.TYPE_HEART_RATE, "frecuenciaCardiaca") { v -> if (v > 0f) v.toInt() else null }
         escuchar(Sensor.TYPE_STEP_COUNTER, "pasos") { total -> pasosDelDia(total.toLong()) }
+        medirMovimiento(sm, manejador, datos) { if (--pendientes == 0) terminar() }?.let { pendientes++ }
         if (pendientes == 0) { terminar(); return }
         manejador.postDelayed({ terminar() }, 10_000)
+    }
+
+    /**
+     * Nivel de movimiento: durante ~3 s se muestrea el acelerómetro (no pide permiso) y se entrega la desviación estándar de la
+     * magnitud de la aceleración (m/s²). Quieto ≈ 0; caminando, de 1 a 4; corriendo, más. Devuelve null si el reloj no tiene acelerómetro;
+     * si no, un marcador para sumarlo a los sensores pendientes (al terminar llama a [alTerminar]).
+     */
+    private fun medirMovimiento(sm: SensorManager, manejador: Handler, datos: MutableMap<String, Any?>, alTerminar: () -> Unit): Boolean? {
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return null
+        val muestras = mutableListOf<Double>()
+        val escucha = object : SensorEventListener {
+            override fun onSensorChanged(evento: SensorEvent) {
+                val (x, y, z) = Triple(evento.values[0].toDouble(), evento.values[1].toDouble(), evento.values[2].toDouble())
+                muestras.add(Math.sqrt(x * x + y * y + z * z))
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        sm.registerListener(escucha, sensor, SensorManager.SENSOR_DELAY_GAME)
+        manejador.postDelayed({
+            sm.unregisterListener(escucha)
+            if (muestras.size >= 5) {
+                val media = muestras.average()
+                datos["movimiento"] = Math.sqrt(muestras.sumOf { (it - media) * (it - media) } / muestras.size)
+            }
+            alTerminar()
+        }, 3_000)
+        return true
     }
 
     /** El contador de pasos de Android acumula desde el último reinicio: se guarda la base del día para entregar «pasos de hoy». */
