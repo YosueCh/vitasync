@@ -21,8 +21,7 @@ class ApiConfig {
   static const Duration intervaloChat = Duration(seconds: 2);
   static const Duration tiempoLimite = Duration(seconds: 4);
 
-  /// Sin tocar la pantalla este tiempo, la sesión se cierra (igual que el reloj).
-  static const Duration tiempoInactividad = Duration(seconds: 45);
+  /// (Ya no hay cierre por inactividad en el celular: la sesión de correo dura hasta que la persona sale.)
 
   /// Host del backend cuando la app no corre en un navegador.
   static const String hostApp = String.fromEnvironment(

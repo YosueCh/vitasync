@@ -27,6 +27,7 @@ class ShellScreen extends StatefulWidget {
     required this.chat,
     required this.usuarios,
     required this.onCerrarSesion,
+    this.esAdmin = false,
     this.intervaloSondeo,
     this.intervaloChat,
     this.contactos,
@@ -41,6 +42,11 @@ class ShellScreen extends StatefulWidget {
   final ChatRepository chat;
   final UsuarioRepository usuarios;
   final VoidCallback onCerrarSesion;
+
+  /// Solo el administrador ve la pestaña «Roles» (los demás roles se obtienen con un código de invitación).
+  final bool esAdmin;
+
+  bool get verRoles => roles != null && esAdmin;
 
   /// Contactos de emergencia (Actividad 1). Si es null no se muestra la pestaña.
   final ContactosRepository? contactos;
@@ -172,7 +178,7 @@ class _ShellScreenState extends State<ShellScreen> {
             metasDe: widget.metasDe,
           ),
           if (widget.contactos != null) ContactosScreen(repositorio: widget.contactos!),
-          if (widget.roles != null) RolesScreen(repositorio: widget.roles!),
+          if (widget.verRoles) RolesScreen(repositorio: widget.roles!),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -184,7 +190,7 @@ class _ShellScreenState extends State<ShellScreen> {
           const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Chat'),
           if (widget.contactos != null)
             const NavigationDestination(icon: Icon(Icons.contact_phone_outlined), label: 'Contactos'),
-          if (widget.roles != null)
+          if (widget.verRoles)
             const NavigationDestination(icon: Icon(Icons.admin_panel_settings_outlined), label: 'Roles'),
         ],
       ),

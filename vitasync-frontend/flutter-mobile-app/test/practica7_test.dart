@@ -14,6 +14,7 @@ import 'package:vitasync_mobile/services/firmware_repository.dart';
 import 'package:vitasync_mobile/services/salud_repository.dart';
 import 'package:vitasync_mobile/services/api_cliente.dart';
 import 'package:vitasync_mobile/services/chat_repository.dart';
+import 'package:vitasync_mobile/services/cuenta_correo_service.dart';
 import 'package:vitasync_mobile/services/roles_repository.dart';
 import 'package:vitasync_mobile/services/selector_archivo.dart';
 import 'package:vitasync_mobile/services/usuario_repository.dart';
@@ -258,7 +259,7 @@ void main() {
       expect(vistos, ['POST /api/admin/invitaciones', 'GET /api/admin/invitaciones', 'POST /api/invitaciones/canjear']);
     });
 
-    testWidgets('en la app: con roles aparece «Roles» y el botón del código; canjear avisa el rol nuevo', (t) async {
+    testWidgets('en la app: el administrador ve «Roles»; cualquiera con roles ve el botón del código y canjear avisa el rol nuevo', (t) async {
       t.view.physicalSize = const Size(390 * 3, 844 * 3);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
@@ -272,6 +273,7 @@ void main() {
           chat: MuestraChatRepository(),
           usuarios: _Usuarios(),
           roles: roles,
+          esAdmin: true,
           onCerrarSesion: () {},
         ),
       ));
@@ -283,6 +285,34 @@ void main() {
       await t.tap(find.byKey(const Key('canjear-codigo')));
       await t.pumpAndSettle();
       expect(find.textContaining('ahora eres Médico'), findsOneWidget);
+    });
+
+    testWidgets('en la app: quien NO es administrador no ve la pestaña «Roles» (pero sí puede canjear un código)', (t) async {
+      await t.pumpWidget(MaterialApp(
+        home: ShellScreen(
+          cuenta: _ana,
+          repositorio: const MuestraSaludRepository(),
+          firmware: MuestraFirmwareRepository(),
+          chat: MuestraChatRepository(),
+          usuarios: _Usuarios(),
+          roles: MuestraRolesRepository(),
+          onCerrarSesion: () {},
+        ),
+      ));
+      await t.pumpAndSettle();
+      expect(find.text('Roles'), findsNothing);
+      expect(find.byKey(const Key('tengo-codigo')), findsOneWidget);
+    });
+
+    test('el rol sale del claim «rol» del token de Firebase (paciente si no hay)', () {
+      String token(Map<String, Object?> cuerpo) =>
+          'x.${base64Url.encode(utf8.encode(jsonEncode(cuerpo))).replaceAll('=', '')}.y';
+      SesionCorreo con(String t) => SesionCorreo(uid: 'u', correo: 'a@b.c', idToken: t, refreshToken: 'r', expira: DateTime(2100));
+      expect(con(token({'rol': 'admin'})).esAdmin, isTrue);
+      expect(con(token({'rol': 'medico'})).rol, 'medico');
+      expect(con(token({'rol': 'medico'})).esAdmin, isFalse);
+      expect(con(token({'sub': 'x'})).rol, 'paciente');
+      expect(con('basura').rol, 'paciente', reason: 'un token ilegible nunca da privilegios');
     });
 
     testWidgets('en la app: sin repositorio de roles no hay pestaña ni botón de código', (t) async {

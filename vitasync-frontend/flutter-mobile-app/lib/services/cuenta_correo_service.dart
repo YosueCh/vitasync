@@ -21,6 +21,22 @@ class SesionCorreo {
   final String idToken;
   final String refreshToken;
   final DateTime expira;
+
+  /// Rol de la persona según el claim «rol» del token que firmó Firebase: «paciente» (por omisión), «medico» o «admin».
+  /// Solo sirve para decidir qué pestañas mostrar; quien manda es el servidor, que vuelve a comprobar el rol en cada petición.
+  String get rol {
+    try {
+      final partes = idToken.split('.');
+      if (partes.length < 2) return 'paciente';
+      final cuerpo = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(partes[1])))) as Map<String, dynamic>;
+      final r = cuerpo['rol'];
+      return r is String && r.isNotEmpty ? r : 'paciente';
+    } on Object {
+      return 'paciente';
+    }
+  }
+
+  bool get esAdmin => rol == 'admin';
 }
 
 /// Contrato del inicio de sesión con correo y contraseña. Es una capa DISTINTA del PIN: el correo dice
