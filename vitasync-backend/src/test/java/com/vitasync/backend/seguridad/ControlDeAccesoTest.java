@@ -139,6 +139,14 @@ class ControlDeAccesoTest {
     }
 
     @Test
+    void medico_listaLasCuentasParaElegirPaciente_peroNoLasAdministra() throws Exception {
+        mvc.perform(get("/api/usuarios").header("Authorization", bearer("token-doctora")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/usuarios/" + cuentaAna).header("Authorization", bearer("token-doctora")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void administrador_accedeATodo() throws Exception {
         mvc.perform(get("/api/usuarios/" + cuentaAna).header("Authorization", bearer("token-admin"))).andExpect(status().isOk());
         mvc.perform(get("/api/usuarios").header("Authorization", bearer("token-admin")))

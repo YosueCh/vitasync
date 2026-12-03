@@ -31,11 +31,14 @@ public class UsuarioController {
         this.pinService = pinService;
     }
 
-    /** Con la seguridad activa, cada persona ve solo SUS cuentas (el administrador ve todas). */
+    /**
+     * Con la seguridad activa, cada persona ve solo SUS cuentas. El administrador ve todas y el médico también las lista,
+     * porque desde ahí elige a qué paciente atiende en el chat (lo que puede HACER con ellas sigue limitado por el filtro).
+     */
     @GetMapping
     public ResponseEntity<?> listar(HttpServletRequest peticion) {
         Identidad quien = (Identidad) peticion.getAttribute(ControlDeAcceso.ATRIBUTO);
-        if (quien == null || quien.esAdmin()) return conFirebase(service::listar);
+        if (quien == null || quien.esAdmin() || quien.esMedico()) return conFirebase(service::listar);
         return conFirebase(() -> service.listarDe(quien.uid()));
     }
 
