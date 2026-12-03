@@ -27,7 +27,7 @@ const textoMenu = (p) => p.locator('.navbar__menu').innerText();
 
 // ---- Médico
 {
-  const { ctx, p } = await entrar('prueba@uteq.edu.mx');
+  const { ctx, p } = await entrar('doc@vitasync.test');
   const menu = await textoMenu(p);
   ok(menu.includes('Pacientes y chat'), 'el médico ve la pestaña «Pacientes y chat»');
   ok(!menu.includes('Roles') && !menu.includes('Usuarios') && !menu.includes('Dashboard'), 'el médico NO ve Roles, Usuarios ni Dashboard');
@@ -62,7 +62,7 @@ const textoMenu = (p) => p.locator('.navbar__menu').innerText();
   await p.waitForSelector('.rl-tabla tbody tr', { timeout: 30000 });
   const filas = await p.locator('.rl-tabla tbody tr').count();
   const tabla = await p.locator('.rl-tabla').innerText();
-  ok(filas >= 3 && tabla.includes('prueba@uteq.edu.mx') && tabla.includes('Administrador'), `el administrador ve la lista de personas (${filas}) con sus roles`);
+  ok(filas >= 3 && tabla.includes('doc@vitasync.test') && tabla.includes('Administrador'), `el administrador ve la lista de personas (${filas}) con sus roles`);
   await p.screenshot({ path: process.env.TEMP + '/web-admin.png', fullPage: true });
   await ctx.close();
 }
