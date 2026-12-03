@@ -1,0 +1,109 @@
+<section class="section--dark page-hero">
+  <div class="container">
+    <span class="eyebrow"><span class="dot"></span> Administrador</span>
+    <h1>Administración de personas</h1>
+    <p class="page-hero__lead">Da de alta a pacientes y médicos, cambia su rol y controla su acceso. Cada persona entra con su correo y su contraseña.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container ad">
+
+    <div class="ad-kpis" role="group" aria-label="Resumen">
+      <div class="ad-kpi"><span id="kpi-personas">{{ resumen().total }}</span><small>Personas</small></div>
+      <div class="ad-kpi"><span id="kpi-medicos">{{ resumen().medicos }}</span><small>Médicos</small></div>
+      <div class="ad-kpi"><span id="kpi-pacientes">{{ resumen().pacientes }}</span><small>Pacientes</small></div>
+      <div class="ad-kpi ad-kpi--aviso"><span id="kpi-bloqueadas">{{ resumen().bloqueadas }}</span><small>Accesos bloqueados</small></div>
+    </div>
+
+    @if (aviso()) { <p class="ad-aviso" role="status" id="admin-aviso">{{ aviso() }}</p> }
+    @if (error()) { <p class="form__error" role="alert" id="admin-error">{{ error() }}</p> }
+
+    <div class="card ad-alta">
+      <h2>Dar de alta a una persona</h2>
+      <form class="ad-form" (submit)="crear($event)" novalidate>
+        <label>Nombre completo
+          <input id="alta-nombre" type="text" autocomplete="off" [value]="nombre()" (input)="escribir('nombre', $event)" placeholder="Ej. Ana Torres" />
+        </label>
+        <label>Usuario
+          <input id="alta-usuario" type="text" autocomplete="off" [value]="usuario()" (input)="escribir('usuario', $event)" placeholder="Ej. atorres" />
+        </label>
+        <label>Correo (con él inicia sesión)
+          <input id="alta-correo" type="email" autocomplete="off" [value]="correo()" (input)="escribir('correo', $event)" placeholder="persona@correo.com" />
+        </label>
+        <label>Contraseña inicial
+          <span class="ad-clave">
+            <input id="alta-clave" [type]="verClave() ? 'text' : 'password'" autocomplete="new-password" [value]="clave()" (input)="escribir('clave', $event)" />
+            <button type="button" class="btn-mini" (click)="alternarClave()">{{ verClave() ? 'Ocultar' : 'Ver' }}</button>
+            <button type="button" class="btn-mini" id="alta-generar" (click)="nuevaClave()">Generar</button>
+          </span>
+        </label>
+        <label>Rol
+          <select id="alta-rol" (change)="elegirRolNuevo($event)">
+            <option value="paciente" [selected]="rolNuevo() === 'paciente'">Paciente</option>
+            <option value="medico" [selected]="rolNuevo() === 'medico'">Médico</option>
+          </select>
+        </label>
+        <button type="submit" id="alta-crear" class="btn btn-primary" [disabled]="creando()">{{ creando() ? 'Creando…' : 'Crear persona' }}</button>
+      </form>
+      @if (falta() && (nombre() || usuario() || correo())) { <p class="ad-nota" id="alta-falta">{{ falta() }}</p> }
+      @if (recienCreada(); as c) {
+        <div class="ad-entrega" id="alta-entrega">
+          <strong>Entrégale estos datos a la persona</strong> (la contraseña no se vuelve a mostrar):
+          <div><code>{{ c.correo }}</code> <button type="button" class="btn-mini" (click)="copiar(c.correo)">Copiar</button></div>
+          <div><code>{{ c.clave }}</code> <button type="button" class="btn-mini" (click)="copiar(c.clave)">Copiar</button></div>
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <div class="ad-barra">
+        <h2>Personas</h2>
+        <input type="search" id="admin-buscar" class="ad-buscar" placeholder="Buscar por correo, nombre o usuario" [value]="busqueda()" (input)="escribir('busqueda', $event)" />
+        <div class="ad-filtros" role="tablist" aria-label="Filtrar por rol">
+          <button type="button" [class.is-activo]="filtroRol() === 'todos'" (click)="filtrar('todos')">Todos</button>
+          <button type="button" [class.is-activo]="filtroRol() === 'paciente'" (click)="filtrar('paciente')">Pacientes</button>
+          <button type="button" [class.is-activo]="filtroRol() === 'medico'" (click)="filtrar('medico')">Médicos</button>
+          <button type="button" [class.is-activo]="filtroRol() === 'admin'" (click)="filtrar('admin')">Administradores</button>
+        </div>
+      </div>
+
+      @if (cargando() && personas().length === 0) { <p class="ad-nota">Cargando…</p> }
+      @if (!cargando() && visibles().length === 0) { <p class="ad-nota" id="admin-vacio">No hay personas con ese filtro.</p> }
+
+      <div class="ad-tabla-wrap">
+        <table class="ad-tabla" id="tabla-personas">
+          <thead><tr><th>Persona</th><th>Rol</th><th>Acceso</th><th>Último acceso</th><th></th></tr></thead>
+          <tbody>
+            @for (p of visibles(); track p.uid) {
+              <tr [attr.data-correo]="p.correo" [class.ad-bloqueada]="p.deshabilitada">
+                <td>
+                  <strong>{{ p.correo }}</strong>@if (p.uid === yo()) { <em class="ad-yo"> (tú)</em> }
+                  @for (c of p.cuentas; track c.id) { <small>{{ c.nombreCompleto }} · &#64;{{ c.username }}</small> }
+                </td>
+                <td>
+                  @if (p.rol === 'admin') {
+                    <span class="ad-badge ad-badge--admin">Administrador</span>
+                  } @else {
+                    <select class="ad-rol" [attr.aria-label]="'Rol de ' + p.correo" [disabled]="trabajando() === p.uid" (change)="cambiarRol(p, $event)">
+                      <option value="paciente" [selected]="p.rol === 'paciente'">Paciente</option>
+                      <option value="medico" [selected]="p.rol === 'medico'">Médico</option>
+                    </select>
+                  }
+                </td>
+                <td><span class="ad-badge" [class.ad-badge--bloqueada]="p.deshabilitada">{{ p.deshabilitada ? 'Bloqueado' : 'Activo' }}</span></td>
+                <td>{{ p.ultimoAccesoMs ? (p.ultimoAccesoMs | date: 'short') : 'nunca' }}</td>
+                <td class="ad-acciones">
+                  @if (p.rol !== 'admin') {
+                    <button type="button" class="btn-mini js-acceso" [disabled]="trabajando() === p.uid" (click)="alternarAcceso(p)">{{ p.deshabilitada ? 'Devolver acceso' : 'Bloquear' }}</button>
+                    <button type="button" class="btn-mini btn-mini--peligro js-eliminar" [disabled]="trabajando() === p.uid" (click)="eliminar(p)">Eliminar</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

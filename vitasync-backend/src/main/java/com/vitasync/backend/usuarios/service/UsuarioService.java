@@ -129,6 +129,15 @@ public class UsuarioService {
         return repo.orElseThrow().listarPorPropietario(propietarioUid).stream().map(this::toDTO).toList();
     }
 
+    /** Todas las cuentas agrupadas por el UID de su dueño (para la administración de personas). */
+    public java.util.Map<String, List<UsuarioDTO>> cuentasPorDueno() {
+        java.util.Map<String, List<UsuarioDTO>> r = new java.util.HashMap<>();
+        for (Usuario u : repo.orElseThrow().listarTodos()) {
+            if (u.getPropietarioUid() != null) r.computeIfAbsent(u.getPropietarioUid(), k -> new java.util.ArrayList<>()).add(toDTO(u));
+        }
+        return r;
+    }
+
     /** Las cuentas cuyo dueño está en el conjunto dado (p. ej. las personas con rol de paciente). */
     public List<UsuarioDTO> listarDeDuenos(java.util.Set<String> duenos) {
         return repo.orElseThrow().listarTodos().stream()

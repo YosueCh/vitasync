@@ -26,7 +26,7 @@ export class Navbar {
   /** A dónde lleva el logo: sin sesión, al inicio del sitio; con sesión, a la página de su rol (el sitio de presentación ya no hace falta). */
   readonly inicio = computed(() => {
     const rol = this.rol();
-    return rol === null ? '/' : rol === 'admin' ? '/roles' : rol === 'medico' ? '/panel' : '/consulta';
+    return rol === null ? '/' : rol === 'admin' ? '/usuarios' : rol === 'medico' ? '/panel' : '/consulta';
   });
 
   salir(): void {

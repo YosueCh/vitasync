@@ -160,10 +160,10 @@ describe('Interceptor y guardia', () => {
     expect(TestBed.runInInjectionContext(() => authGuard({} as never, estado))).toBe(true);
   });
 
-  it('dashboard y dispositivo exigen sesión; usuarios, consulta y roles, además, un rol; inicio, faq y acceso no', () => {
+  it('dashboard y dispositivo exigen sesión; usuarios, consulta y panel, además, un rol; inicio, faq y acceso no', () => {
     const protegidas = routes.filter((r) => r.canActivate?.includes(authGuard)).map((r) => r.path);
     expect(protegidas).toEqual(['dashboard', 'dispositivo']);
-    for (const ruta of ['usuarios', 'consulta', 'roles']) {
+    for (const ruta of ['usuarios', 'consulta', 'panel']) {
       expect(routes.find((r) => r.path === ruta)?.canActivate?.length, `${ruta} tiene guardia por rol`).toBe(1);
     }
     expect(routes.find((r) => r.path === 'acceso')?.canActivate).toBeUndefined();
@@ -195,8 +195,8 @@ describe('Pantalla «Iniciar sesión»', () => {
     mock.expectNone(URL_ENTRAR);
   });
 
-  it('el administrador, al entrar, cae en «Roles» (y el médico en su panel)', async () => {
-    for (const [rol, destino] of [['admin', '/roles'], ['medico', '/panel']] as const) {
+  it('el administrador, al entrar, cae en su administración (y el médico en su panel)', async () => {
+    for (const [rol, destino] of [['admin', '/usuarios'], ['medico', '/panel']] as const) {
       TestBed.resetTestingModule();
       const { el, fixture, mock, router, escribir } = montar();
       escribir('#acceso-correo', 'x@uteq.test');
