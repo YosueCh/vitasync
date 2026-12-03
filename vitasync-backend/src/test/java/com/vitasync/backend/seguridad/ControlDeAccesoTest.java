@@ -139,6 +139,20 @@ class ControlDeAccesoTest {
     }
 
     @Test
+    void medico_leeElResumenDeSaludDeUnPaciente_pero_noEscribeNiToca_suDispositivo() throws Exception {
+        String doc = bearer("token-doctora");
+        for (String ruta : new String[]{"/api/smartwatch/metrics?usuarioId=", "/api/smartwatch/historial?usuarioId="}) {
+            int estado = mvc.perform(get(ruta + cuentaAna).header("Authorization", doc)).andReturn().getResponse().getStatus();
+            assertEquals(false, estado == 403 || estado == 401, ruta + " debe dejar pasar al médico (fue " + estado + ")");
+        }
+        mvc.perform(post("/api/smartwatch/sync?usuarioId=" + cuentaAna).header("Authorization", doc)
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/smartwatch/connect?usuarioId=" + cuentaAna).header("Authorization", doc)).andExpect(status().isForbidden());
+        // un paciente NO lee la salud de otro paciente
+        mvc.perform(get("/api/smartwatch/metrics?usuarioId=" + cuentaAna).header("Authorization", bearer("token-beto"))).andExpect(status().isForbidden());
+    }
+
+    @Test
     void medico_listaLasCuentasParaElegirPaciente_peroNoLasAdministra() throws Exception {
         mvc.perform(get("/api/usuarios").header("Authorization", bearer("token-doctora")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));

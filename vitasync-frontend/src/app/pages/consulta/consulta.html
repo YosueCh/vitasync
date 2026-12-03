@@ -1,0 +1,96 @@
+<section class="section--dark page-hero">
+  <div class="container">
+    <span class="eyebrow"><span class="dot"></span> {{ esMedico() ? 'Médico' : 'Paciente' }}</span>
+    <h1>{{ esMedico() ? 'Pacientes y chat' : 'Mi salud y mi médico' }}</h1>
+    <p class="page-hero__lead">
+      @if (esMedico()) {
+        Elige a un paciente: verás lo que mide su reloj y podrás escribirle.
+      } @else {
+        Tu resumen de salud y la conversación con tu médico, siempre al día.
+      }
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container cs-grid">
+
+    @if (esMedico()) {
+      <aside class="card cs-lista" aria-label="Pacientes">
+        <h2>Pacientes</h2>
+        @if (cargandoPacientes()) {
+          <p class="cs-nota">Cargando…</p>
+        } @else if (pacientes().length === 0) {
+          <p class="cs-nota">Todavía no hay pacientes registrados.</p>
+        }
+        <ul>
+          @for (p of pacientes(); track p.id) {
+            <li>
+              <button type="button" class="cs-paciente" [class.is-activo]="seleccionado()?.id === p.id"
+                      [attr.data-paciente]="p.username" (click)="elegir(p)">
+                <strong>{{ p.nombreCompleto }}</strong>
+                <small>&#64;{{ p.username }}</small>
+              </button>
+            </li>
+          }
+        </ul>
+      </aside>
+    }
+
+    <div class="cs-detalle">
+      @if (!seleccionado()) {
+        <div class="card"><p class="cs-nota">{{ esMedico() ? 'Selecciona un paciente de la lista.' : 'Cargando tu cuenta…' }}</p></div>
+      } @else {
+        <div class="card">
+          <h2>Resumen de salud — {{ seleccionado()!.nombreCompleto }}</h2>
+          @if (metricas(); as m) {
+            <div class="cs-metricas">
+              <div><span class="cs-valor" id="m-fc">{{ m.frecuenciaCardiaca }}</span><span>bpm</span></div>
+              <div><span class="cs-valor" id="m-pasos">{{ m.pasos }}</span><span>pasos</span></div>
+              <div><span class="cs-valor">{{ m.calorias }}</span><span>kcal</span></div>
+              <div><span class="cs-valor">{{ m['sueñoHoras'] }}</span><span>h de sueño</span></div>
+              <div><span class="cs-valor">{{ m.bateria }}%</span><span>batería</span></div>
+            </div>
+            <p class="cs-nota">Última lectura: {{ m.timestamp | date: 'medium' }}</p>
+          } @else {
+            <p class="cs-nota" id="sin-lecturas">Aún no hay lecturas del reloj de esta persona.</p>
+          }
+          @if (historial().length > 1) {
+            <details class="cs-historial">
+              <summary>Últimas lecturas</summary>
+              <table>
+                <thead><tr><th>Hora</th><th>FC</th><th>Pasos</th></tr></thead>
+                <tbody>
+                  @for (h of historial(); track h.timestamp) {
+                    <tr><td>{{ h.timestamp | date: 'short' }}</td><td>{{ h.frecuenciaCardiaca }}</td><td>{{ h.pasos }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          }
+        </div>
+
+        <div class="card cs-chat">
+          <h2>Chat</h2>
+          <div class="cs-mensajes" role="log" aria-live="polite" id="chat-mensajes">
+            @if (mensajes().length === 0) {
+              <p class="cs-nota">{{ cerrado() ? 'El paciente cerró este chat.' : 'Aún no hay mensajes. Escribe el primero.' }}</p>
+            }
+            @for (m of mensajes(); track m.id) {
+              <div class="cs-burbuja" [class.cs-burbuja--mia]="(m.emisor === 'MEDICO') === esMedico()">
+                <small>{{ m.emisor === 'MEDICO' ? 'Médico' : 'Paciente' }} · {{ m.hora | date: 'shortTime' }}</small>
+                <p>{{ m.texto }}</p>
+              </div>
+            }
+          </div>
+          @if (error()) { <p class="form__error" role="alert">{{ error() }}</p> }
+          <form class="cs-form" (submit)="enviar($event)">
+            <input type="text" id="chat-texto" name="texto" autocomplete="off" maxlength="500"
+                   placeholder="Escribe un mensaje…" [value]="texto()" (input)="escribir($event)" />
+            <button type="submit" id="chat-enviar" class="btn btn-primary" [disabled]="enviando() || !texto().trim()">Enviar</button>
+          </form>
+        </div>
+      }
+    </div>
+  </div>
+</section>

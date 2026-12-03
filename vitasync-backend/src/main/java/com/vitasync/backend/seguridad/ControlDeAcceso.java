@@ -104,9 +104,13 @@ public class ControlDeAcceso extends OncePerRequestFilter {
         }
         if (objetivo != null && !id.esAdmin() && usuarios.isDisponible()) {
             boolean esDueno = usuarios.propietarioDe(objetivo).map(id.uid()::equals).orElse(false);
-            // Un médico puede atender el chat de un paciente y fijarle metas; nada más (no administra cuentas).
+            // Un médico puede atender el chat de un paciente, fijarle metas y LEER su resumen de salud (métricas e historial);
+            // nada más: no escribe lecturas, no administra cuentas ni toca su dispositivo.
+            String ruta = req.getRequestURI();
+            boolean lecturaDeSalud = "GET".equals(req.getMethod())
+                    && ("/api/smartwatch/metrics".equals(ruta) || "/api/smartwatch/historial".equals(ruta));
             boolean medicoAutorizado = id.esMedico()
-                    && (req.getRequestURI().startsWith("/api/chat/") || req.getRequestURI().startsWith("/api/metas"));
+                    && (ruta.startsWith("/api/chat/") || ruta.startsWith("/api/metas") || lecturaDeSalud);
             if (!esDueno && !medicoAutorizado) {
                 error(res, HttpServletResponse.SC_FORBIDDEN, "No tienes permiso para acceder a esta cuenta.");
                 return;

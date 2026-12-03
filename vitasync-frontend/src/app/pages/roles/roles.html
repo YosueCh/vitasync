@@ -1,0 +1,45 @@
+<section class="section--dark page-hero">
+  <div class="container">
+    <span class="eyebrow"><span class="dot"></span> Administrador</span>
+    <h1>Roles</h1>
+    <p class="page-hero__lead">Decide quién es paciente y quién es médico. Los cambios se aplican cuando la persona vuelve a iniciar sesión.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="card">
+      @if (error()) { <p class="form__error" role="alert" id="roles-error">{{ error() }}</p> }
+      @if (aviso()) { <p class="rl-aviso" role="status" id="roles-aviso">{{ aviso() }}</p> }
+      @if (cargando()) {
+        <p class="rl-nota">Cargando…</p>
+      } @else {
+        <div class="rl-wrap">
+          <table class="rl-tabla">
+            <thead><tr><th>Correo</th><th>Rol</th></tr></thead>
+            <tbody>
+              @for (p of personas(); track p.uid) {
+                <tr>
+                  <td>{{ p.correo }}</td>
+                  <td>
+                    @if (p.rol === 'admin') {
+                      <span class="rl-badge">Administrador</span>
+                    } @else {
+                      <select [attr.data-correo]="p.correo" [value]="rolMostrado(p)" (change)="elegir(p.uid, $event)">
+                        <option value="paciente" [selected]="rolMostrado(p) === 'paciente'">Paciente</option>
+                        <option value="medico" [selected]="rolMostrado(p) === 'medico'">Médico</option>
+                      </select>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <button type="button" id="roles-aplicar" class="btn btn-primary" [disabled]="cambios().length === 0 || aplicando()" (click)="aplicar()">
+          Aplicar {{ cambios().length || '' }} cambio{{ cambios().length === 1 ? '' : 's' }}
+        </button>
+      }
+    </div>
+  </div>
+</section>

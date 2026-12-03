@@ -21,6 +21,8 @@ export class Navbar {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   readonly sesion = this.auth.sesion;
+  /** Qué pestañas se muestran según el rol (paciente, médico o administrador); sin sesión, las públicas. */
+  readonly rol = this.auth.rol;
 
   salir(): void {
     this.auth.cerrarSesion();

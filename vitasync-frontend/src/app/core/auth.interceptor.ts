@@ -4,7 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
 import { AUTH_CONFIG } from './auth.config';
-import { AuthService } from './auth.service';
+import { AuthService, Rol } from './auth.service';
 
 /**
  * Manda el token de la persona SOLO al backend de VitaSync (nunca a otros sitios) y, si el backend responde 401
@@ -26,6 +26,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
+
+/** Páginas solo para ciertos roles (p. ej. «Roles» solo para el administrador). Sin sesión lleva a iniciar sesión; con otro rol, al inicio. */
+export const rolGuard =
+  (...permitidos: Rol[]): CanActivateFn =>
+  (_ruta, estado) => {
+    const auth = inject(AuthService);
+    if (!auth.token()) return inject(Router).createUrlTree(['/acceso'], { queryParams: { volver: estado.url } });
+    const rol = auth.rol();
+    return rol && permitidos.includes(rol) ? true : inject(Router).createUrlTree(['/']);
+  };
 
 /** Las páginas que usan datos de la persona (dashboard, dispositivo, usuarios) exigen sesión. */
 export const authGuard: CanActivateFn = (_ruta, estado) => {

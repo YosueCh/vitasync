@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 
@@ -23,6 +23,25 @@ interface RespuestaFirebase {
 
 const CLAVE_SESION = 'vitasync_sesion';
 
+export type Rol = 'paciente' | 'medico' | 'admin';
+
+/**
+ * Rol de la persona según el claim «rol» del token que firmó Firebase («paciente» si no trae ninguno). Solo sirve para decidir qué
+ * pestañas mostrar: quien manda es el backend, que vuelve a comprobar el rol en cada petición.
+ */
+export function rolDeToken(token: string | null | undefined): Rol {
+  try {
+    const carga = token?.split('.')[1];
+    if (!carga) return 'paciente';
+    const base64 = carga.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(carga.length / 4) * 4, '=');
+    const json = new TextDecoder().decode(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+    const rol = (JSON.parse(json) as { rol?: string }).rol;
+    return rol === 'admin' || rol === 'medico' ? rol : 'paciente';
+  } catch {
+    return 'paciente';
+  }
+}
+
 /**
  * Inicio de sesión del sitio web (Práctica 10). Usa la API REST de Firebase Authentication, igual que la app móvil,
  * así que no hace falta ninguna librería nueva. La sesión se guarda en sessionStorage (se borra al cerrar la
@@ -34,6 +53,12 @@ export class AuthService {
   private readonly http = inject(HttpClient);
 
   readonly sesion = signal<Sesion | null>(this.leer());
+
+  /** Rol de la sesión abierta (null si no hay sesión). */
+  readonly rol = computed<Rol | null>(() => {
+    const s = this.sesion();
+    return s ? rolDeToken(s.token) : null;
+  });
 
   iniciarSesion(correo: string, clave: string): Observable<Sesion> {
     return this.pedir('accounts:signInWithPassword', correo, clave);

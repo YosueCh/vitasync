@@ -4,8 +4,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 
 import { AUTH_CONFIG } from './auth.config';
-import { AuthService } from './auth.service';
-import { authGuard, authInterceptor } from './auth.interceptor';
+import { AuthService, rolDeToken } from './auth.service';
+import { authGuard, authInterceptor, rolGuard } from './auth.interceptor';
 import { Acceso } from '../pages/acceso/acceso';
 import { routes } from '../app.routes';
 
@@ -160,9 +160,12 @@ describe('Interceptor y guardia', () => {
     expect(TestBed.runInInjectionContext(() => authGuard({} as never, estado))).toBe(true);
   });
 
-  it('dashboard, dispositivo y usuarios están protegidos; inicio, faq y acceso no', () => {
+  it('dashboard y dispositivo exigen sesión; usuarios, consulta y roles, además, un rol; inicio, faq y acceso no', () => {
     const protegidas = routes.filter((r) => r.canActivate?.includes(authGuard)).map((r) => r.path);
-    expect(protegidas).toEqual(['dashboard', 'dispositivo', 'usuarios']);
+    expect(protegidas).toEqual(['dashboard', 'dispositivo']);
+    for (const ruta of ['usuarios', 'consulta', 'roles']) {
+      expect(routes.find((r) => r.path === ruta)?.canActivate?.length, `${ruta} tiene guardia por rol`).toBe(1);
+    }
     expect(routes.find((r) => r.path === 'acceso')?.canActivate).toBeUndefined();
     expect(routes.find((r) => r.path === '')?.canActivate).toBeUndefined();
   });
@@ -245,5 +248,45 @@ describe('Pantalla «Iniciar sesión»', () => {
     mock.expectOne(URL_ENTRAR).flush({ error: { message: 'INVALID_PASSWORD' } }, { status: 400, statusText: 'x' });
     fixture.detectChanges();
     expect(el.querySelector('#acceso-error')?.textContent).toContain('Correo o contraseña incorrectos.');
+  });
+});
+
+function tokenConRol(rol?: string): string {
+  const carga = btoa(JSON.stringify(rol ? { rol } : { sub: 'x' })).split('=').join('').split('+').join('-').split('/').join('_');
+  return `cab.${carga}.firma`;
+}
+
+describe('Rol de la sesión', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('sale del claim «rol» del token y es «paciente» si no hay claim, no hay token o el token es basura', () => {
+    expect(rolDeToken(tokenConRol('admin'))).toBe('admin');
+    expect(rolDeToken(tokenConRol('medico'))).toBe('medico');
+    expect(rolDeToken(tokenConRol())).toBe('paciente');
+    expect(rolDeToken(tokenConRol('superusuario'))).toBe('paciente'); // un rol desconocido no da privilegios
+    expect(rolDeToken('basura')).toBe('paciente');
+    expect(rolDeToken(null)).toBe('paciente');
+  });
+
+  it('auth.rol() es null sin sesión y el del token con sesión', () => {
+    const { auth, http, mock } = preparar();
+    expect(auth.rol()).toBeNull();
+    auth.iniciarSesion('doc@uteq.test', 'Clave123').subscribe();
+    mock.expectOne(URL_ENTRAR).flush({ ...RESPUESTA, idToken: tokenConRol('medico') });
+    expect(auth.rol()).toBe('medico');
+    expect(http).toBeTruthy();
+  });
+
+  it('la guardia por rol: sin sesión → acceso; con otro rol → inicio; con el rol → pasa', async () => {
+    const { auth, router, mock } = preparar();
+    const guardia = rolGuard('admin');
+    const correr = () => TestBed.runInInjectionContext(() => guardia({} as never, { url: '/roles' } as never));
+    expect(String(correr())).toContain('/acceso');
+    auth.iniciarSesion('doc@uteq.test', 'Clave123').subscribe();
+    mock.expectOne(URL_ENTRAR).flush({ ...RESPUESTA, idToken: tokenConRol('medico') });
+    expect(router.serializeUrl(correr() as never)).toBe('/');
+    auth.iniciarSesion('adm@uteq.test', 'Clave123').subscribe();
+    mock.expectOne(URL_ENTRAR).flush({ ...RESPUESTA, idToken: tokenConRol('admin') });
+    expect(correr()).toBe(true);
   });
 });

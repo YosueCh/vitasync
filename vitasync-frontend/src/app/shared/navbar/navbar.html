@@ -9,11 +9,25 @@
 
     <nav class="navbar__menu">
       <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{exact:true}">Inicio</a>
-      <a routerLink="/" fragment="caracteristicas">Características</a>
-      <a routerLink="/" fragment="estadisticas">Estadísticas</a>
+      @switch (rol()) {
+        @case ('medico') {
+          <a routerLink="/consulta" routerLinkActive="is-active" id="nav-pacientes">Pacientes y chat</a>
+        }
+        @case ('admin') {
+          <a routerLink="/roles" routerLinkActive="is-active" id="nav-roles">Roles</a>
+          <a routerLink="/usuarios" routerLinkActive="is-active">Usuarios</a>
+          <a routerLink="/consulta" routerLinkActive="is-active">Pacientes y chat</a>
+        }
+        @case ('paciente') {
+          <a routerLink="/consulta" routerLinkActive="is-active" id="nav-salud">Mi salud y chat</a>
+          <a routerLink="/dispositivo" routerLinkActive="is-active">Mi reloj</a>
+        }
+        @default {
+          <a routerLink="/" fragment="caracteristicas">Características</a>
+          <a routerLink="/" fragment="estadisticas">Estadísticas</a>
+        }
+      }
       <a routerLink="/nosotros" routerLinkActive="is-active">Nosotros</a>
-      <a routerLink="/dashboard" routerLinkActive="is-active">Dashboard</a>
-      <a routerLink="/usuarios" routerLinkActive="is-active">Usuarios</a>
       <a routerLink="/faq" routerLinkActive="is-active">Preguntas frecuentes</a>
       <app-search-box></app-search-box>
       @if (sesion(); as s) {
