@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:vitasync_mobile/main.dart';
 import 'package:vitasync_mobile/models/usuario.dart';
 import 'package:vitasync_mobile/screens/login_correo_screen.dart';
+import 'package:vitasync_mobile/screens/seleccionar_cuenta_screen.dart';
 import 'package:vitasync_mobile/services/api_cliente.dart';
 import 'package:vitasync_mobile/services/cuenta_correo_service.dart';
 import 'package:vitasync_mobile/services/firmware_repository.dart';
@@ -423,13 +424,16 @@ void main() {
 
     testWidgets('cerrar sesión de correo vuelve al inicio de sesión', (tester) async {
       final correo = _CorreoFalso();
-      await tester.pumpWidget(_app(correo, _UsuariosFalsos()));
+      await tester.pumpWidget(_app(correo, _UsuariosFalsos(cuentas: const [Usuario(id: 'u1', nombreCompleto: 'Ana Torres', username: 'ana', habilitado: true)])));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('campo-correo')), 'ana@uteq.test');
       await tester.enterText(find.byKey(const Key('campo-clave')), 'Clave123');
       await tester.tap(find.byKey(const Key('btn-entrar')));
       await tester.pumpAndSettle();
 
+      // Con una sola cuenta se entra directo (ya no hay «¿Quién eres?»): el PIN es lo siguiente y ahí se cierra la sesión de correo.
+      expect(find.byType(SeleccionarCuentaScreen), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('btn-cerrar-sesion-correo')));
       await tester.tap(find.byKey(const Key('btn-cerrar-sesion-correo')));
       await tester.pumpAndSettle();
 
@@ -445,17 +449,16 @@ void main() {
       await tester.enterText(find.byKey(const Key('campo-clave')), 'Clave123');
       await tester.tap(find.byKey(const Key('btn-entrar')));
       await tester.pumpAndSettle();
-      expect(find.text('Aún no tienes ninguna cuenta VitaSync.'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('btn-crear-cuenta-vitasync')));
-      await tester.pumpAndSettle();
+      // Sin ninguna cuenta, el formulario para crear la suya se abre solo.
+      expect(find.byKey(const Key('campo-nombre')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('campo-nombre')), 'Ana Pérez');
       await tester.enterText(find.byKey(const Key('campo-usuario')), 'ana.perez');
       await tester.tap(find.byKey(const Key('btn-guardar-cuenta')));
       await tester.pumpAndSettle();
 
       expect(usuarios.creadas, [('Ana Pérez', 'ana.perez')]);
-      expect(find.text('Ana Pérez'), findsOneWidget, reason: 'la cuenta nueva aparece en la lista');
+      expect(find.byType(SeleccionarCuentaScreen), findsNothing, reason: 'con la cuenta recién creada se entra directo (sin elegir)');
+      expect(find.textContaining('Hola, Ana Pérez'), findsOneWidget, reason: 'el PIN se pide para la cuenta nueva');
     });
 
     testWidgets('si el servidor rechaza la cuenta (usuario repetido) se muestra su mensaje', (tester) async {
@@ -467,8 +470,7 @@ void main() {
       await tester.tap(find.byKey(const Key('btn-entrar')));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('btn-crear-cuenta-vitasync')));
-      await tester.pumpAndSettle();
+      // Sin cuentas, el formulario de creación se abre solo.
       await tester.enterText(find.byKey(const Key('campo-nombre')), 'Beto');
       await tester.enterText(find.byKey(const Key('campo-usuario')), 'ana');
       await tester.tap(find.byKey(const Key('btn-guardar-cuenta')));

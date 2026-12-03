@@ -43,7 +43,19 @@ class _SeleccionarCuentaScreenState extends State<SeleccionarCuentaScreen> {
     setState(() => _estado = const Cargando());
     try {
       final cuentas = await widget.repositorio.listarHabilitados();
-      if (mounted) setState(() => _estado = Exito(cuentas));
+      if (!mounted) return;
+      // Con sesión de correo, una persona = una cuenta: si solo tiene una, se entra directo (sin elegir).
+      if (widget.sesion != null && cuentas.length == 1) {
+        widget.onSeleccionada(cuentas.first);
+        return;
+      }
+      setState(() => _estado = Exito(cuentas));
+      // Primera vez (sin ninguna cuenta): se pide crearla ahora mismo.
+      if (widget.sesion != null && cuentas.isEmpty && widget.repositorio is CreadorDeCuentas) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _crearCuenta();
+        });
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _estado = Fallo(e.mensaje));
     } on Exception {
@@ -147,7 +159,8 @@ class _SeleccionarCuentaScreenState extends State<SeleccionarCuentaScreen> {
                         padding: EdgeInsets.all(16),
                         child: Text('Aún no tienes ninguna cuenta VitaSync.', textAlign: TextAlign.center),
                       ),
-                    if (widget.repositorio is CreadorDeCuentas)
+                    // Con sesión de correo solo se crea la primera cuenta (una persona, una cuenta).
+                    if (widget.repositorio is CreadorDeCuentas && (widget.sesion == null || cuentas.isEmpty))
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: OutlinedButton.icon(

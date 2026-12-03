@@ -15,8 +15,9 @@
 
     <!-- ====== SELECTOR DE USUARIO ACTIVO ======
          Cada cuenta tiene su propio dispositivo/métricas en el backend;
-         esto decide de cuál usuario son los datos que se muestran. -->
-    <label class="selector-usuario" *ngIf="usuarioActivo.usuarioActivo() as activo">
+         esto decide de cuál usuario son los datos que se muestran. Con sesión de correo
+         hay una sola cuenta por persona y entra sola: el selector solo aparece si hubiera varias. -->
+    <label class="selector-usuario" *ngIf="usuarioActivo.usuarios().length > 1 && usuarioActivo.usuarioActivo() as activo">
       <span>Viendo los datos de:</span>
       <select (change)="cambiarUsuario($any($event.target).value)">
         <option *ngFor="let u of usuarioActivo.usuarios()" [value]="u.id" [selected]="u.id === activo.id">

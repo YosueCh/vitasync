@@ -252,6 +252,13 @@ class _PuertaDeAccesoState extends State<_PuertaDeAcceso> with WidgetsBindingObs
         auth: _auth,
         onAutenticado: () => setState(() {}),
         onCambiarCuenta: () => setState(() => _cuenta = null),
+        onCerrarSesionCorreo: correo == null
+            ? null
+            : () => setState(() {
+                  _auth.cerrarSesion();
+                  _cuenta = null;
+                  correo.cerrarSesion();
+                }),
       );
     }
     return ControlInactividad(
