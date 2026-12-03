@@ -109,8 +109,8 @@ void main() {
 
     // ---- vincular el reloj: el servidor entrega la clave UNA vez
     await tocar(t, find.text('Dispositivo'));
-    await esperar(t, find.byKey(const Key('btn-vincular-reloj')));
-    await tocar(t, find.byKey(const Key('btn-vincular-reloj')));
+    await esperar(t, find.byKey(const Key('btn-emparejar-reloj')));
+    await tocar(t, find.byKey(const Key('btn-emparejar-reloj')));
     await esperar(t, find.byKey(const Key('clave-dispositivo')), motivo: 'la clave del dispositivo');
     final clave = t.widget<SelectableText>(find.byKey(const Key('clave-dispositivo'))).data!;
     expect(RegExp(r'^[0-9a-f]{48}$').hasMatch(clave), isTrue, reason: 'clave de 24 bytes en hexadecimal');

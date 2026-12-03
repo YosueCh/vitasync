@@ -229,16 +229,6 @@ class _Contenido extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (onVincular != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: OutlinedButton.icon(
-              key: const Key('btn-vincular-reloj'),
-              onPressed: onVincular,
-              icon: const Icon(Icons.watch),
-              label: const Text('Vincular reloj'),
-            ),
-          ),
         if (onEmparejar != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),

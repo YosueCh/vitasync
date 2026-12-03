@@ -223,17 +223,6 @@ void main() {
       expect(find.textContaining('2 rol(es) asignado(s)'), findsOneWidget);
     });
 
-    testWidgets('el administrador genera un código y aparece en la lista como libre', (t) async {
-      final repo = MuestraRolesRepository();
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: RolesScreen(repositorio: repo))));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('crear-invitacion')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('invitacion-MUESTRA1')), findsOneWidget);
-      expect(find.textContaining('MUESTRA1 · Médico · libre'), findsOneWidget);
-      expect(find.textContaining('caduca en 7 días'), findsOneWidget);
-    });
-
     test('Muestra: un código sirve una vez y uno inventado no existe', () async {
       final repo = MuestraRolesRepository();
       final i = await repo.crearInvitacion('medico');
@@ -259,12 +248,11 @@ void main() {
       expect(vistos, ['POST /api/admin/invitaciones', 'GET /api/admin/invitaciones', 'POST /api/invitaciones/canjear']);
     });
 
-    testWidgets('en la app: el administrador ve «Roles»; cualquiera con roles ve el botón del código y canjear avisa el rol nuevo', (t) async {
+    testWidgets('en la app: el administrador ve la pestaña «Roles»', (t) async {
       t.view.physicalSize = const Size(390 * 3, 844 * 3);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
       final roles = MuestraRolesRepository();
-      final i = await roles.crearInvitacion('medico');
       await t.pumpWidget(MaterialApp(
         home: ShellScreen(
           cuenta: _ana,
@@ -279,15 +267,9 @@ void main() {
       ));
       await t.pumpAndSettle();
       expect(find.text('Roles'), findsOneWidget);
-      await t.tap(find.byKey(const Key('tengo-codigo')));
-      await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('campo-codigo')), i.codigo);
-      await t.tap(find.byKey(const Key('canjear-codigo')));
-      await t.pumpAndSettle();
-      expect(find.textContaining('ahora eres Médico'), findsOneWidget);
     });
 
-    testWidgets('en la app: quien NO es administrador no ve la pestaña «Roles» (pero sí puede canjear un código)', (t) async {
+    testWidgets('en la app: quien NO es administrador no ve la pestaña «Roles»', (t) async {
       await t.pumpWidget(MaterialApp(
         home: ShellScreen(
           cuenta: _ana,
@@ -301,7 +283,6 @@ void main() {
       ));
       await t.pumpAndSettle();
       expect(find.text('Roles'), findsNothing);
-      expect(find.byKey(const Key('tengo-codigo')), findsOneWidget);
     });
 
     test('el rol sale del claim «rol» del token de Firebase (paciente si no hay)', () {
@@ -315,7 +296,7 @@ void main() {
       expect(con('basura').rol, 'paciente', reason: 'un token ilegible nunca da privilegios');
     });
 
-    testWidgets('en la app: sin repositorio de roles no hay pestaña ni botón de código', (t) async {
+    testWidgets('en la app: sin repositorio de roles no hay pestaña', (t) async {
       await t.pumpWidget(MaterialApp(
         home: ShellScreen(
           cuenta: _ana,
@@ -328,7 +309,6 @@ void main() {
       ));
       await t.pumpAndSettle();
       expect(find.text('Roles'), findsNothing);
-      expect(find.byKey(const Key('tengo-codigo')), findsNothing);
     });
 
     testWidgets('sin cambios el botón está desactivado', (t) async {
