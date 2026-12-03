@@ -94,11 +94,11 @@ export class Panel implements OnInit, OnDestroy {
     if (mostrarCarga) this.cargando.set(true);
     this.consulta.pacientes().subscribe({
       next: (lista) => {
-        this.cuentas.set(lista);
         this.error.set(null);
         const propia = this.activo.usuarioActivo()?.id;
         const ids = lista.filter((u) => u.id !== propia && u.habilitado).map((u) => u.id);
         if (ids.length === 0) {
+          this.cuentas.set(lista);
           this.cargando.set(false);
           this.actualizado.set(Date.now());
           return;
@@ -111,6 +111,8 @@ export class Panel implements OnInit, OnDestroy {
             }),
           ),
         ).subscribe((r) => {
+          // Las tarjetas se muestran con sus lecturas ya cargadas (si no, aparecerían un momento como «Sin datos»).
+          this.cuentas.set(lista);
           this.datos.set(Object.fromEntries(ids.map((id, i) => [id, r[i]])));
           this.cargando.set(false);
           this.actualizado.set(Date.now());

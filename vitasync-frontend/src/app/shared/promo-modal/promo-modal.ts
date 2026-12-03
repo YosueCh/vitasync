@@ -1,7 +1,7 @@
 import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 
@@ -24,6 +24,7 @@ export class PromoModal implements OnInit {
   enviado = signal(false);
   correo = '';
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   constructor() {
     // Quien ya inició sesión (paciente, médico o administrador) está trabajando: la promoción no le estorba.
@@ -35,7 +36,8 @@ export class PromoModal implements OnInit {
   ngOnInit(): void {
     // Se muestra una sola vez, 4 segundos después de entrar al sitio, y solo a quien no ha iniciado sesión.
     setTimeout(() => {
-      if (!this.auth.sesion()) this.abierto.set(true);
+      // Tampoco sobre el formulario de inicio de sesión: taparía el botón de entrar.
+      if (!this.auth.sesion() && !this.router.url.startsWith('/acceso')) this.abierto.set(true);
     }, 4000);
   }
 
