@@ -28,6 +28,8 @@
     {{flutter_js}}
     {{flutter_build_config}}
     _flutter.loader.load({
+      // CanvasKit de ESTE sitio (carpeta canvaskit/), no el de un servidor de Google: así el service worker lo guarda y la app abre sin red.
+      config: { canvasKitBaseUrl: 'canvaskit/' },
       onEntrypointLoaded: async function (engineInitializer) {
         const appRunner = await engineInitializer.initializeEngine();
         await appRunner.runApp();
@@ -35,6 +37,12 @@
     });
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
+        // Si ya había un service worker y se instala uno nuevo (versión nueva de la app), se recarga UNA vez para usarla.
+        var habiaControlador = !!navigator.serviceWorker.controller;
+        var recargado = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (habiaControlador && !recargado) { recargado = true; window.location.reload(); }
+        });
         navigator.serviceWorker.register('sw-vitasync.js').catch(function (e) { console.warn('Sin service worker:', e); });
       });
     }

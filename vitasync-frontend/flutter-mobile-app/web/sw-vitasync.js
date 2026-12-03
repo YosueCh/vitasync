@@ -2,16 +2,19 @@
  *
  * El service worker que genera Flutter 3.35 ya no guarda la app para usarla sin red, así que se reemplaza por este:
  *  · INSTALACIÓN: guarda el «cascarón» (página, motor de Flutter, manifiesto, íconos).
- *  · ARCHIVOS ESTÁTICOS de la propia app (canvaskit, assets, fuentes locales) y las tipografías de Google: primero el caché y, si no
+ *  · CÓDIGO DE LA APP (main.dart.js, flutter_bootstrap.js, flutter.js, manifiesto, version.json): RED PRIMERO, y el caché solo si no hay red.
+ *    Así una versión nueva llega apenas se abre la app con conexión (antes quedaba guardada para siempre y el celular no se actualizaba).
+ *  · ARCHIVOS ESTÁTICOS pesados de la propia app (canvaskit, assets, fuentes locales) y las tipografías de Google: primero el caché y, si no
  *    están, la red; lo que se descarga se guarda para la próxima vez. Así, después de UNA visita completa en línea, la app abre sin red.
  *  · NAVEGACIÓN: red primero (para recibir versiones nuevas) y, si no hay red, la página guardada.
  *  · DATOS DE SALUD (la API del backend y Firebase): NUNCA se guardan aquí ni se interceptan. Son siempre del servidor; sin red la app
  *    muestra su propia caché local marcada como «no confirmada» y deja los mensajes del chat como pendientes.
  */
-const VERSION = 'vitasync-v2';
+const VERSION = 'vitasync-v3';
 const CACHE = `vitasync-cascaron-${VERSION}`;
 const CASCARON = ['./', 'index.html', 'flutter_bootstrap.js', 'flutter.js', 'main.dart.js', 'manifest.json', 'favicon.png',
   'icons/Icon-192.png', 'icons/Icon-512.png', 'icons/Icon-maskable-192.png', 'icons/Icon-maskable-512.png'];
+const CODIGO_DE_LA_APP = /(main.dart.js|flutter_bootstrap.js|flutter.js|manifest.json|version.json)$/;
 const ORIGENES_EXTERNOS_PERMITIDOS = ['fonts.gstatic.com', 'fonts.googleapis.com'];
 
 self.addEventListener('install', (evento) => {
@@ -49,6 +52,23 @@ self.addEventListener('fetch', (evento) => {
         return respuesta;
       } catch {
         return (await caches.match('index.html')) || (await caches.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // El código de la app cambia con cada versión: red primero (con el caché de respaldo sin red).
+  if (mismoOrigen && CODIGO_DE_LA_APP.test(url.pathname)) {
+    evento.respondWith((async () => {
+      try {
+        const respuesta = await fetch(peticion, { cache: 'no-cache' });
+        if (respuesta && respuesta.ok) {
+          const cache = await caches.open(CACHE);
+          cache.put(peticion, respuesta.clone());
+        }
+        return respuesta;
+      } catch {
+        return (await caches.match(peticion, { ignoreSearch: true })) || Response.error();
       }
     })());
     return;
