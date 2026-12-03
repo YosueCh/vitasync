@@ -1,7 +1,9 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+
+import { AuthService } from '../../core/auth.service';
 
 /**
  * Pop up promocional (Práctica 1-2: "posibilidad de pop ups").
@@ -21,10 +23,20 @@ export class PromoModal implements OnInit {
   abierto = signal(false);
   enviado = signal(false);
   correo = '';
+  private readonly auth = inject(AuthService);
+
+  constructor() {
+    // Quien ya inició sesión (paciente, médico o administrador) está trabajando: la promoción no le estorba.
+    effect(() => {
+      if (this.auth.sesion()) this.abierto.set(false);
+    });
+  }
 
   ngOnInit(): void {
-    // Se muestra una sola vez, 4 segundos después de entrar al sitio.
-    setTimeout(() => this.abierto.set(true), 4000);
+    // Se muestra una sola vez, 4 segundos después de entrar al sitio, y solo a quien no ha iniciado sesión.
+    setTimeout(() => {
+      if (!this.auth.sesion()) this.abierto.set(true);
+    }, 4000);
   }
 
   cerrar(): void {

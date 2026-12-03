@@ -27,7 +27,12 @@ export class Consulta implements OnInit, OnDestroy {
   readonly rol = this.auth.rol;
   readonly esMedico = computed(() => this.rol() === 'medico' || this.rol() === 'admin');
 
-  readonly pacientes = signal<Usuario[]>([]);
+  private readonly cuentas = signal<Usuario[]>([]);
+  /** Las cuentas habilitadas menos la propia del médico (atiende a los demás); se recalcula cuando llega su cuenta. */
+  readonly pacientes = computed(() => {
+    const propia = this.activo.usuarioActivo()?.id;
+    return this.cuentas().filter((u) => u.id !== propia && u.habilitado);
+  });
   readonly seleccionado = signal<Usuario | null>(null);
   readonly metricas = signal<Metricas | null>(null);
   readonly historial = signal<Metricas[]>([]);
@@ -55,9 +60,7 @@ export class Consulta implements OnInit, OnDestroy {
       this.cargandoPacientes.set(true);
       this.consulta.pacientes().subscribe({
         next: (lista) => {
-          // Sin la cuenta propia del médico: atiende a los demás.
-          const propia = this.activo.usuarioActivo()?.id;
-          this.pacientes.set(lista.filter((u) => u.id !== propia && u.habilitado));
+          this.cuentas.set(lista);
           this.cargandoPacientes.set(false);
         },
         error: () => {
