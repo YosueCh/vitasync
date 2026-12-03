@@ -114,6 +114,19 @@ export class Consulta implements OnInit, OnDestroy {
     });
   }
 
+  reabrir(): void {
+    const p = this.seleccionado();
+    if (!p) return;
+    this.consulta.abrir(p.id).subscribe({
+      next: () => {
+        this.cerrado.set(false);
+        this.error.set(null);
+        this.refrescarMensajes();
+      },
+      error: (e) => this.error.set(e?.error?.error ?? 'No se pudo reabrir el chat.'),
+    });
+  }
+
   private refrescarMensajes(): void {
     const p = this.seleccionado();
     if (!p) return;

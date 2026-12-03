@@ -1,5 +1,5 @@
 // Prueba en un navegador REAL del sitio publicado, por rol: el médico ve «Pacientes y chat» (y no Roles), elige a un paciente, ve su resumen
-// y chatea; el administrador ve «Roles» y la lista de personas. Deja la conversación cerrada al terminar.
+// y chatea; el administrador ve «Roles» y la lista de personas. Al terminar deja la conversación vacía y abierta.
 //   node scripts/entrega-final/e2e-web-roles.mjs <sitio> <credenciales.json> <playwright-core> <chrome.exe> <usernamePaciente>
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -37,6 +37,7 @@ const textoMenu = (p) => p.locator('.navbar__menu').innerText();
   await p.waitForTimeout(2500);
   const cuerpo = await p.locator('main, body').first().innerText();
   ok(cuerpo.includes('Resumen de salud'), 'se muestra el resumen de salud del paciente');
+  if (await p.locator('#chat-reabrir').count()) { await p.click('#chat-reabrir'); await p.waitForTimeout(1500); ok(true, 'el chat estaba cerrado y el médico lo reabre con «Reabrir chat»'); }
   const msg = 'Hola, soy el doctor (prueba web) ' + Date.now().toString(36);
   await p.fill('#chat-texto', msg);
   await p.click('#chat-enviar');
@@ -46,7 +47,7 @@ const textoMenu = (p) => p.locator('.navbar__menu').innerText();
   const token = await p.evaluate(() => JSON.parse(sessionStorage.getItem('vitasync_sesion')).token);
   const api = await p.evaluate(() => window.VITASYNC_API);
   const id = await p.evaluate(async ({ api, token, u }) => (await (await fetch(api + '/usuarios', { headers: { Authorization: 'Bearer ' + token } })).json()).find((x) => x.username === u)?.id, { api, token, u: PACIENTE });
-  if (id) await p.evaluate(({ api, token, id }) => fetch(`${api}/chat/${id}/cerrar`, { method: 'POST', headers: { Authorization: 'Bearer ' + token } }), { api, token, id });
+  if (id) await p.evaluate(async ({ api, token, id }) => { const h = { method: 'POST', headers: { Authorization: 'Bearer ' + token } }; await fetch(`${api}/chat/${id}/cerrar`, h); await fetch(`${api}/chat/${id}/abrir`, h); }, { api, token, id });
   await p.goto(SITIO + '/roles');
   await p.waitForTimeout(1000);
   ok(!new URL(p.url()).pathname.startsWith('/roles'), 'el médico que abre /roles a mano es devuelto al inicio');

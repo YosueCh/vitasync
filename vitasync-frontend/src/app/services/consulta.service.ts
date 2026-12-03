@@ -49,6 +49,11 @@ export class ConsultaService {
     return this.http.get<Conversacion>(`${this.api}/chat/${encodeURIComponent(pacienteId)}/mensajes?desde=${desde}`);
   }
 
+  /** Reabre una conversación cerrada (al cerrarla se borra el historial). */
+  abrir(pacienteId: string): Observable<unknown> {
+    return this.http.post(`${this.api}/chat/${encodeURIComponent(pacienteId)}/abrir`, {});
+  }
+
   /** El identificador de cliente evita duplicar el mensaje si la petición se reintenta. */
   enviar(pacienteId: string, emisor: Emisor, texto: string): Observable<MensajeChat> {
     const idCliente = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;

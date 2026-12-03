@@ -83,11 +83,14 @@
               </div>
             }
           </div>
+          @if (cerrado()) {
+            <p class="cs-nota">Este chat está cerrado (se borró el historial). <button type="button" id="chat-reabrir" class="btn-mini" (click)="reabrir()">Reabrir chat</button></p>
+          }
           @if (error()) { <p class="form__error" role="alert">{{ error() }}</p> }
           <form class="cs-form" (submit)="enviar($event)">
             <input type="text" id="chat-texto" name="texto" autocomplete="off" maxlength="500"
                    placeholder="Escribe un mensaje…" [value]="texto()" (input)="escribir($event)" />
-            <button type="submit" id="chat-enviar" class="btn btn-primary" [disabled]="enviando() || !texto().trim()">Enviar</button>
+            <button type="submit" id="chat-enviar" class="btn btn-primary" [disabled]="enviando() || cerrado() || !texto().trim()">Enviar</button>
           </form>
         </div>
       }

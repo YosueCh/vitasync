@@ -28,3 +28,5 @@ h2 { font-size: 18px; margin: 0 0 10px; }
 .cs-burbuja small { color: var(--text-soft); font-size: 11px; }
 .cs-form { display: flex; gap: 8px; margin-top: 10px; }
 .cs-form input { flex: 1; padding: 10px 12px; border: 1.5px solid var(--mist); border-radius: 100px; font: inherit; }
+.btn-mini { font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 100px; border: 1.5px solid var(--mist); background: #fff; color: var(--ink); cursor: pointer; margin-left: 6px; }
+.btn-mini:hover { border-color: var(--pulse); color: var(--pulse-dark); }
