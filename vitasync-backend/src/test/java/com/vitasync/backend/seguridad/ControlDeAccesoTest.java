@@ -1,5 +1,6 @@
 package com.vitasync.backend.seguridad;
 
+import com.vitasync.backend.admin.GestorDeRoles;
 import com.vitasync.backend.blackbox.RepositoriosEnMemoria;
 import com.vitasync.backend.chat.ChatController;
 import com.vitasync.backend.chat.ChatService;
@@ -53,13 +54,37 @@ class ControlDeAccesoTest {
         VerificadorToken verificador = t -> Optional.ofNullable(TOKENS.get(t));
         mvc = MockMvcBuilders
                 .standaloneSetup(
-                        new UsuarioController(usuarios, new PinService(Optional.of(repo))),
+                        controladorDeUsuarios(repo),
                         new ChatController(new ChatService()),
                         new SmartwatchController(smartwatch))
                 .addFilters(new ControlDeAcceso(verificador, usuarios, smartwatch))
                 .build();
         cuentaAna = usuarios.crear(new CrearUsuarioDTO("Ana Pérez", "ana", List.of("pacientes")), "uid-ana").id();
         cuentaBeto = usuarios.crear(new CrearUsuarioDTO("Beto Ruiz", "beto", List.of("pacientes")), "uid-beto").id();
+    }
+
+    /** Roles de las personas del montaje (en producción salen de Firebase Authentication). */
+    private static final GestorDeRoles ROLES = new GestorDeRoles() {
+        private final List<Persona> personas = List.of(
+                new Persona("uid-ana", "ana@x", "paciente"), new Persona("uid-beto", "beto@x", "paciente"),
+                new Persona("uid-doc", "doc@x", "medico"), new Persona("uid-admin", "admin@x", "admin"));
+
+        public List<Persona> listar() {
+            return personas;
+        }
+
+        public Optional<Persona> buscar(String uid) {
+            return personas.stream().filter(p -> p.uid().equals(uid)).findFirst();
+        }
+
+        public void asignar(String uid, String rol) {
+        }
+    };
+
+    private UsuarioController controladorDeUsuarios(RepositoriosEnMemoria.Usuarios repo) {
+        UsuarioController c = new UsuarioController(usuarios, new PinService(Optional.of(repo)));
+        c.setRoles(ROLES);
+        return c;
     }
 
     private static String bearer(String token) {
@@ -153,11 +178,32 @@ class ControlDeAccesoTest {
     }
 
     @Test
-    void medico_listaLasCuentasParaElegirPaciente_peroNoLasAdministra() throws Exception {
-        mvc.perform(get("/api/usuarios").header("Authorization", bearer("token-doctora")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
-        mvc.perform(get("/api/usuarios/" + cuentaAna).header("Authorization", bearer("token-doctora")))
-                .andExpect(status().isForbidden());
+    void medico_listaSoloLasCuentasDePacientes_noLasPropiasNiLasDelAdministrador_yNoAdministraNinguna() throws Exception {
+        usuarios.crear(new CrearUsuarioDTO("Doctora", "doc", List.of()), "uid-doc");
+        usuarios.crear(new CrearUsuarioDTO("Administrador", "administrador", List.of()), "uid-admin");
+        String doc = bearer("token-doctora");
+        // /pacientes: solo las cuentas de personas con rol de paciente
+        mvc.perform(get("/api/usuarios/pacientes").header("Authorization", doc))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.username=='doc')]").isEmpty()).andExpect(jsonPath("$[?(@.username=='administrador')]").isEmpty());
+        // /mias: SU cuenta (la que se activa al iniciar sesión), no la de otros
+        mvc.perform(get("/api/usuarios/mias").header("Authorization", doc))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].username").value("doc"));
+        // y /usuarios vuelve a ser solo lo propio para el médico (el administrador sí ve todo)
+        mvc.perform(get("/api/usuarios").header("Authorization", doc)).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/usuarios/" + cuentaAna).header("Authorization", doc)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void pacientes_esSoloParaMedicoYAdministrador_yMias_siempreDevuelveLoPropio() throws Exception {
+        mvc.perform(get("/api/usuarios/pacientes").header("Authorization", bearer("token-ana"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/usuarios/pacientes").header("Authorization", bearer("token-admin"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/usuarios/pacientes")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/usuarios/mias").header("Authorization", bearer("token-ana")))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].username").value("ana"));
+        // el administrador ve TODAS en /usuarios, pero en /mias solo las suyas (ninguna todavía)
+        mvc.perform(get("/api/usuarios/mias").header("Authorization", bearer("token-admin"))).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

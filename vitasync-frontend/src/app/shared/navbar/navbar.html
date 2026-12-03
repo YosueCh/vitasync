@@ -1,6 +1,6 @@
 <header class="navbar">
   <div class="container navbar__inner">
-    <a routerLink="/" class="navbar__brand"><app-logo></app-logo></a>
+    <a [routerLink]="inicio()" class="navbar__brand"><app-logo></app-logo></a>
 
     <input type="checkbox" id="nav-toggle" class="navbar__toggle-input" />
     <label for="nav-toggle" class="navbar__toggle" aria-label="Abrir menú">
@@ -8,7 +8,9 @@
     </label>
 
     <nav class="navbar__menu">
-      <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{exact:true}">Inicio</a>
+      @if (!sesion()) {
+        <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{exact:true}">Inicio</a>
+      }
       @switch (rol()) {
         @case ('medico') {
           <a routerLink="/panel" routerLinkActive="is-active" id="nav-panel">Panel</a>

@@ -31,15 +31,46 @@ public class UsuarioController {
         this.pinService = pinService;
     }
 
-    /**
-     * Con la seguridad activa, cada persona ve solo SUS cuentas. El administrador ve todas y el médico también las lista,
-     * porque desde ahí elige a qué paciente atiende en el chat (lo que puede HACER con ellas sigue limitado por el filtro).
-     */
+    /** Roles de las personas (solo con la seguridad activa): permite saber cuáles son pacientes. */
+    private com.vitasync.backend.admin.GestorDeRoles roles;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRoles(com.vitasync.backend.admin.GestorDeRoles roles) {
+        this.roles = roles;
+    }
+
+    /** Con la seguridad activa, cada persona ve solo SUS cuentas; el administrador ve todas. */
     @GetMapping
     public ResponseEntity<?> listar(HttpServletRequest peticion) {
         Identidad quien = (Identidad) peticion.getAttribute(ControlDeAcceso.ATRIBUTO);
-        if (quien == null || quien.esAdmin() || quien.esMedico()) return conFirebase(service::listar);
+        if (quien == null || quien.esAdmin()) return conFirebase(service::listar);
         return conFirebase(() -> service.listarDe(quien.uid()));
+    }
+
+    /** SOLO las cuentas de quien pregunta (también para el administrador): es «la mía», la que se activa al iniciar sesión. */
+    @GetMapping("/mias")
+    public ResponseEntity<?> mias(HttpServletRequest peticion) {
+        Identidad quien = (Identidad) peticion.getAttribute(ControlDeAcceso.ATRIBUTO);
+        if (quien == null) return conFirebase(service::listar); // sin seguridad no hay dueño: todas, como siempre
+        return conFirebase(() -> service.listarDe(quien.uid()));
+    }
+
+    /**
+     * Las cuentas de las personas con rol de paciente (sin las del propio médico, del administrador ni de otros médicos):
+     * la lista de pacientes que atiende el médico, para su panel y para elegir con quién chatear. Solo médico y administrador.
+     */
+    @GetMapping("/pacientes")
+    public ResponseEntity<?> pacientes(HttpServletRequest peticion) {
+        Identidad quien = (Identidad) peticion.getAttribute(ControlDeAcceso.ATRIBUTO);
+        if (quien != null && !quien.esMedico() && !quien.esAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of("error", "Solo el médico o el administrador ven la lista de pacientes."));
+        }
+        return conFirebase(() -> {
+            if (roles == null) return service.listar(); // sin seguridad (pruebas locales) no hay roles: todas
+            java.util.Set<String> duenosPacientes = new java.util.HashSet<>();
+            for (var p : roles.listar()) if ("paciente".equals(p.rol())) duenosPacientes.add(p.uid());
+            return service.listarDeDuenos(duenosPacientes);
+        });
     }
 
     /** El dueño de la cuenta nueva es quien la crea (UID del token), nunca un valor del cuerpo. */

@@ -42,6 +42,7 @@ public class ControlDeAcceso extends OncePerRequestFilter {
     public static final String CABECERA_DISPOSITIVO = "X-Clave-Dispositivo";
 
     private static final Pattern RUTA_USUARIO = Pattern.compile("^/api/usuarios/([^/]+)(/.*)?$");
+    private static final java.util.Set<String> LISTAS = java.util.Set.of("mias", "pacientes");
     private static final Pattern RUTA_CHAT = Pattern.compile("^/api/chat/([^/]+)(/.*)?$");
 
     private final VerificadorToken verificador;
@@ -137,7 +138,8 @@ public class ControlDeAcceso extends OncePerRequestFilter {
     private static String cuentaObjetivo(HttpServletRequest req) {
         String ruta = req.getRequestURI();
         Matcher u = RUTA_USUARIO.matcher(ruta);
-        if (u.matches()) return u.group(1);
+        // «mias» y «pacientes» son listas, no cuentas: no hay una cuenta objetivo que comprobar.
+        if (u.matches()) return LISTAS.contains(u.group(1)) ? null : u.group(1);
         Matcher c = RUTA_CHAT.matcher(ruta);
         if (c.matches()) return c.group(1);
         return req.getParameter("usuarioId");

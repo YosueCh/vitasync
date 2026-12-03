@@ -129,6 +129,13 @@ public class UsuarioService {
         return repo.orElseThrow().listarPorPropietario(propietarioUid).stream().map(this::toDTO).toList();
     }
 
+    /** Las cuentas cuyo dueño está en el conjunto dado (p. ej. las personas con rol de paciente). */
+    public List<UsuarioDTO> listarDeDuenos(java.util.Set<String> duenos) {
+        return repo.orElseThrow().listarTodos().stream()
+                .filter(u -> u.getPropietarioUid() != null && duenos.contains(u.getPropietarioUid()))
+                .map(this::toDTO).toList();
+    }
+
     /** UID del dueño de la cuenta; vacío si la cuenta no existe o no tiene dueño. */
     public Optional<String> propietarioDe(String id) {
         // Cada petición autenticada pasa por aquí (ControlDeAcceso). Sin caché era UNA lectura de Firestore (~90 ms) por

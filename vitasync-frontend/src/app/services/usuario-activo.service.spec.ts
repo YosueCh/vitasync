@@ -25,7 +25,7 @@ function preparar(listas: Usuario[][], crearFalla = 0) {
       {
         provide: UsuarioService,
         useValue: {
-          listar: () => of(listas[Math.min(pedidos++, listas.length - 1)]),
+          mias: () => of(listas[Math.min(pedidos++, listas.length - 1)]),
           crear: (d: { nombreCompleto: string; username: string }) => {
             if (fallos-- > 0) return throwError(() => new Error('409'));
             creadas.push(d);

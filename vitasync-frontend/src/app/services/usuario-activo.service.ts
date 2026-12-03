@@ -44,7 +44,7 @@ export class UsuarioActivoService {
   }
 
   private cargar(correo: string, crearSiFalta: boolean): void {
-    this.usuarioService.listar().subscribe({
+    this.usuarioService.mias().subscribe({
       next: (lista) => {
         if (lista.length === 0 && crearSiFalta) {
           this.crearPrimera(correo);

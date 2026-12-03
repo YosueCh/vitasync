@@ -12,9 +12,15 @@ abstract interface class CreadorDeCuentas {
   Future<Usuario> crearCuenta({required String nombreCompleto, required String username});
 }
 
-/// Implementación real: `GET /api/usuarios`, dejando solo las cuentas
-/// habilitadas (las deshabilitadas no pueden entrar).
-class HttpUsuarioRepository implements UsuarioRepository, CreadorDeCuentas {
+/// Capacidad opcional: la lista de PACIENTES que atiende el médico (cuentas de personas con rol de paciente; sin la propia ni las de
+/// otros médicos o administradores). Solo la sirve el backend al médico y al administrador.
+abstract interface class ListaDePacientes {
+  Future<List<Usuario>> listarPacientes();
+}
+
+/// Implementación real: `GET /api/usuarios/mias` (las cuentas de quien inició sesión), dejando solo las habilitadas (las
+/// deshabilitadas no pueden entrar). Los pacientes del médico salen de `GET /api/usuarios/pacientes`.
+class HttpUsuarioRepository implements UsuarioRepository, CreadorDeCuentas, ListaDePacientes {
   HttpUsuarioRepository({ApiCliente? api}) : _api = api ?? ApiCliente();
 
   final ApiCliente _api;
@@ -30,8 +36,13 @@ class HttpUsuarioRepository implements UsuarioRepository, CreadorDeCuentas {
   }
 
   @override
-  Future<List<Usuario>> listarHabilitados() async {
-    final lista = await _api.get('/usuarios') as List<dynamic>;
+  Future<List<Usuario>> listarHabilitados() => _listar('/usuarios/mias');
+
+  @override
+  Future<List<Usuario>> listarPacientes() => _listar('/usuarios/pacientes');
+
+  Future<List<Usuario>> _listar(String ruta) async {
+    final lista = await _api.get(ruta) as List<dynamic>;
     final cuentas = lista
         .cast<Map<String, dynamic>>()
         .map(Usuario.fromJson)

@@ -29,9 +29,9 @@ export class ConsultaService {
   private readonly http = inject(HttpClient);
   private readonly api = AUTH_CONFIG.api;
 
-  /** Cuentas visibles para quien pregunta (al médico y al administrador, todas). */
+  /** Las cuentas de los PACIENTES (no las del médico, del administrador ni de otros médicos): solo las sirve a médico y administrador. */
   pacientes(): Observable<Usuario[]> {
-    return this.http.get<Usuario[]>(`${this.api}/usuarios`);
+    return this.http.get<Usuario[]>(`${this.api}/usuarios/pacientes`);
   }
 
   /** Última lectura del reloj del paciente, o null si aún no hay ninguna (204). */

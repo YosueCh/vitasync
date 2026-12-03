@@ -31,6 +31,14 @@ export class UsuarioService {
 
   constructor(private http: HttpClient) {}
 
+  /** SOLO las cuentas de quien inició sesión (también para el administrador): la que se activa al entrar. */
+  mias(): Observable<Usuario[]> {
+    if (!this.SIMULAR) {
+      return this.http.get<Usuario[]>(`${this.API}/mias`);
+    }
+    return of([...this.usuarios]).pipe(delay(200));
+  }
+
   listar(): Observable<Usuario[]> {
     if (!this.SIMULAR) {
       return this.http.get<Usuario[]>(this.API);

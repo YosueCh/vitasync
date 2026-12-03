@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { Logo } from '../logo/logo';
@@ -23,6 +23,11 @@ export class Navbar {
   readonly sesion = this.auth.sesion;
   /** Qué pestañas se muestran según el rol (paciente, médico o administrador); sin sesión, las públicas. */
   readonly rol = this.auth.rol;
+  /** A dónde lleva el logo: sin sesión, al inicio del sitio; con sesión, a la página de su rol (el sitio de presentación ya no hace falta). */
+  readonly inicio = computed(() => {
+    const rol = this.rol();
+    return rol === null ? '/' : rol === 'admin' ? '/roles' : rol === 'medico' ? '/panel' : '/consulta';
+  });
 
   salir(): void {
     this.auth.cerrarSesion();

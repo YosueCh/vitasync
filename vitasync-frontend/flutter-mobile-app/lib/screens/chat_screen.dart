@@ -125,7 +125,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _cargarPacientes() async {
     try {
-      final lista = await widget.usuarios.listarHabilitados();
+      // El médico elige entre PACIENTES (no entre todas las cuentas); sin esa capacidad (modo de muestra) se usa la lista de siempre.
+      final u = widget.usuarios;
+      final lista = u is ListaDePacientes ? await (u as ListaDePacientes).listarPacientes() : await u.listarHabilitados();
       if (!mounted) return;
       setState(() {
         _pacientes = lista.where((u) => u.id != widget.cuenta.id).toList();
