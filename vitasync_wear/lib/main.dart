@@ -56,7 +56,7 @@ class _AuthGateState extends State<_AuthGate> {
     });
   }
 
-  /// Con el reloj ya emparejado (código de 6 dígitos) no se pide elegir cuenta: es la suya.
+  /// Con el reloj ya emparejado (código de 4 dígitos) no se pide elegir cuenta: es la suya.
   Future<void> _onAuthenticated() async {
     final c = await AlmacenSeguro().cargar();
     if (c.tieneCuenta) UsuarioActivo.establecer(c.usuarioId, c.nombre);

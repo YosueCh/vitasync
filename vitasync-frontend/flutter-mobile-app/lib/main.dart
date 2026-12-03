@@ -213,6 +213,8 @@ class _PuertaDeAccesoState extends State<_PuertaDeAcceso> with WidgetsBindingObs
   void _salir() {
     _auth.cerrarSesion();
     _cuenta = null;
+    // Sin PIN, la sesión de correo es la única llave: al salir también se cierra (si no, volvería a entrar sola).
+    widget.app.cuentaCorreo?.cerrarSesion();
   }
 
   void _cerrarPorInactividad() {
@@ -246,19 +248,13 @@ class _PuertaDeAccesoState extends State<_PuertaDeAcceso> with WidgetsBindingObs
                 }),
       );
     }
-    if (!_auth.autenticado) {
+    // Con sesión de correo ya no se pide PIN (el PIN se queda solo en el reloj). Sin ella (backend sin seguridad, pruebas) sigue igual.
+    if (!_auth.autenticado && correo == null) {
       return LoginPinScreen(
         cuenta: cuenta,
         auth: _auth,
         onAutenticado: () => setState(() {}),
         onCambiarCuenta: () => setState(() => _cuenta = null),
-        onCerrarSesionCorreo: correo == null
-            ? null
-            : () => setState(() {
-                  _auth.cerrarSesion();
-                  _cuenta = null;
-                  correo.cerrarSesion();
-                }),
       );
     }
     return ControlInactividad(

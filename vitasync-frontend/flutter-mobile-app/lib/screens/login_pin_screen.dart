@@ -14,16 +14,12 @@ class LoginPinScreen extends StatefulWidget {
     required this.auth,
     required this.onAutenticado,
     required this.onCambiarCuenta,
-    this.onCerrarSesionCorreo,
   });
 
   final Usuario cuenta;
   final AuthService auth;
   final VoidCallback onAutenticado;
   final VoidCallback onCambiarCuenta;
-
-  /// Con sesión de correo la persona tiene una sola cuenta: en vez de «Cambiar de cuenta» se ofrece cerrar la sesión de correo.
-  final VoidCallback? onCerrarSesionCorreo;
 
   @override
   State<LoginPinScreen> createState() => _LoginPinScreenState();
@@ -117,17 +113,10 @@ class _LoginPinScreenState extends State<LoginPinScreen> {
                     ),
                   ),
                 ),
-                if (widget.onCerrarSesionCorreo != null)
-                  TextButton(
-                    key: const Key('btn-cerrar-sesion-correo'),
-                    onPressed: widget.onCerrarSesionCorreo,
-                    child: const Text('Cerrar sesión de correo'),
-                  )
-                else
-                  TextButton(
-                    onPressed: widget.onCambiarCuenta,
-                    child: const Text('Cambiar de cuenta'),
-                  ),
+                TextButton(
+                  onPressed: widget.onCambiarCuenta,
+                  child: const Text('Cambiar de cuenta'),
+                ),
               ],
             ),
           ),

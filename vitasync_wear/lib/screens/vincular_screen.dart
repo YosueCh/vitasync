@@ -104,7 +104,7 @@ class _VincularScreenState extends State<VincularScreen> {
               const SizedBox(height: 4),
               _campo('vincular-host', _host, 'IP del servidor', tipo: TextInputType.url),
               _campo('vincular-puerto', _puerto, 'Puerto', tipo: TextInputType.number),
-              _campo('vincular-codigo', _codigo, 'Código de 6 dígitos', tipo: TextInputType.number, maxLen: 6),
+              _campo('vincular-codigo', _codigo, 'Código de 4 dígitos', tipo: TextInputType.number, maxLen: 4),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),

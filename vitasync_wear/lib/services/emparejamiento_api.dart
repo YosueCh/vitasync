@@ -23,7 +23,7 @@ class ErrorEmparejamiento implements Exception {
   String toString() => mensaje;
 }
 
-/// Canjea el código de 6 dígitos que la app del celular muestra («Emparejar reloj con código») por la cuenta y la clave de dispositivo.
+/// Canjea el código de 4 dígitos que la app del celular muestra («Emparejar reloj con código») por la cuenta y la clave de dispositivo.
 /// Es la ÚNICA llamada que el reloj hace sin credenciales: el servidor la deja pasar porque el código es de un solo uso, dura 5 minutos y
 /// bloquea los intentos fallidos repetidos (HTTP 429).
 class EmparejamientoApi {
@@ -34,9 +34,9 @@ class EmparejamientoApi {
   final http.Client _cliente;
   final Duration _timeout;
 
-  /// Un código son exactamente 6 dígitos.
+  /// Un código son exactamente 4 dígitos.
   static String? validarCodigo(String codigo) =>
-      RegExp(r'^\d{6}$').hasMatch(codigo.trim()) ? null : 'El código tiene 6 dígitos.';
+      RegExp(r'^\d{4}$').hasMatch(codigo.trim()) ? null : 'El código tiene 4 dígitos.';
 
   Future<CuentaEmparejada> canjear({required String host, required int puerto, required String codigo}) async {
     final error = validarCodigo(codigo);

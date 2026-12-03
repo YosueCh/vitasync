@@ -29,7 +29,7 @@ class EmparejamientoServiceTest {
     @Test
     void generar_dacodigoDeSeisDigitos_yVigenciaDeCincoMinutos() {
         var e = s.generar("cuenta-1");
-        assertThat(e.codigo()).matches("\\d{6}");
+        assertThat(e.codigo()).matches("\\d{4}");
         assertThat(e.venceEnSeg()).isEqualTo(300);
     }
 

@@ -1,4 +1,4 @@
-// Rúbrica D: emparejar el reloj con un código de 6 dígitos desde la app del celular.
+// Rúbrica D: emparejar el reloj con un código de 4 dígitos desde la app del celular.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -30,7 +30,7 @@ class _Reloj implements FirmwareRepository, VinculaRelojes, EmparejaRelojes {
   @override
   Future<CodigoEmparejamiento?> codigoDeEmparejamiento() async {
     pedidos++;
-    return const CodigoEmparejamiento(codigo: '123456', venceEnSeg: 300);
+    return const CodigoEmparejamiento(codigo: '1234', venceEnSeg: 300);
   }
 }
 
@@ -51,7 +51,7 @@ void main() {
         puedeVincular: true,
         api: ApiCliente(baseUrl: 'http://x/api', cliente: MockClient((r) async {
           visto = r;
-          return _json({'codigo': '042913', 'venceEnSeg': 300});
+          return _json({'codigo': '0429', 'venceEnSeg': 300});
         })),
       );
       final c = await repo.codigoDeEmparejamiento();
@@ -59,9 +59,9 @@ void main() {
       expect(visto.method, 'POST');
       expect(visto.url.path, '/api/smartwatch/emparejar');
       expect(visto.url.queryParameters['usuarioId'], 'cuenta-1');
-      expect(c!.codigo, '042913');
+      expect(c!.codigo, '0429');
       expect(c.venceEnSeg, 300);
-      expect(c.formateado, '042 913');
+      expect(c.formateado, '0429');
     });
 
     test('una respuesta sin código no se toma como válida', () async {
@@ -82,7 +82,7 @@ void main() {
   });
 
   group('Pantalla de Dispositivo', () {
-    testWidgets('con servidor que exige clave aparece «Emparejar reloj con código»; al pulsarlo se ve el código de 6 dígitos y su vigencia', (t) async {
+    testWidgets('con servidor que exige clave aparece «Emparejar reloj con código»; al pulsarlo se ve el código de 4 dígitos y su vigencia', (t) async {
       final reloj = _Reloj();
       await _abrir(t, reloj);
 
@@ -91,11 +91,11 @@ void main() {
       await t.pumpAndSettle();
 
       expect(reloj.pedidos, 1);
-      expect(find.text('123 456'), findsOneWidget);
+      expect(find.text('1234'), findsOneWidget);
       expect(find.textContaining('Vale 5 minutos'), findsOneWidget);
       await t.tap(find.text('Listo'));
       await t.pumpAndSettle();
-      expect(find.text('123 456'), findsNothing);
+      expect(find.text('1234'), findsNothing);
     });
 
     testWidgets('sin exigencia de clave (modo local) no se ofrece emparejar', (t) async {

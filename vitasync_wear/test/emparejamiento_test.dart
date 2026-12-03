@@ -1,4 +1,4 @@
-// Emparejar el reloj con un código de 6 dígitos: cliente, pantalla y persistencia de la cuenta.
+// Emparejar el reloj con un código de 4 dígitos: cliente, pantalla y persistencia de la cuenta.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -38,7 +38,7 @@ void main() {
         visto = r;
         return _json(_ok);
       }));
-      await api.canjear(host: 'vitasync-api-28xe.onrender.com', puerto: 443, codigo: '123456');
+      await api.canjear(host: 'vitasync-api-28xe.onrender.com', puerto: 443, codigo: '1234');
       expect(visto.url.toString(), 'https://vitasync-api-28xe.onrender.com/api/smartwatch/emparejar/canjear');
     });
 
@@ -48,17 +48,17 @@ void main() {
         visto = r;
         return _json(_ok);
       }));
-      final c = await api.canjear(host: '192.168.100.73', puerto: 8081, codigo: ' 123456 ');
+      final c = await api.canjear(host: '192.168.100.73', puerto: 8081, codigo: ' 1234 ');
 
       expect(visto.url.toString(), 'http://192.168.100.73:8081/api/smartwatch/emparejar/canjear');
-      expect(jsonDecode(visto.body), {'codigo': '123456'});
+      expect(jsonDecode(visto.body), {'codigo': '1234'});
       expect(visto.headers.containsKey('Authorization'), isFalse, reason: 'el reloj no tiene sesión: la llamada va sin credenciales');
       expect((c.usuarioId, c.nombre, c.clave), ('cuenta-9', 'Ana Torres', 'a1b2c3'));
     });
 
     test('código con formato inválido: ni siquiera se llama al servidor', () async {
       final api = EmparejamientoApi(cliente: MockClient((_) async => fail('no debe llamar')));
-      for (final malo in ['', '12345', '1234567', 'abcdef', '12 456']) {
+      for (final malo in ['', '123', '12345', 'abcd', '12 4']) {
         await expectLater(api.canjear(host: 'h', puerto: 1, codigo: malo), throwsA(isA<ErrorEmparejamiento>()), reason: '«$malo»');
       }
     });
@@ -66,20 +66,20 @@ void main() {
     test('400: muestra el mensaje del servidor (código inválido o vencido)', () async {
       final api = EmparejamientoApi(cliente: MockClient((_) async => _json({'error': 'El código no es válido o ya venció. Pide uno nuevo en la app del celular.'}, 400)));
       await expectLater(
-        api.canjear(host: 'h', puerto: 1, codigo: '123456'),
+        api.canjear(host: 'h', puerto: 1, codigo: '1234'),
         throwsA(isA<ErrorEmparejamiento>().having((e) => e.mensaje, 'mensaje', contains('ya venció'))),
       );
     });
 
     test('429: demasiados intentos', () async {
       final api = EmparejamientoApi(cliente: MockClient((_) async => _json({'error': 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.'}, 429)));
-      await expectLater(api.canjear(host: 'h', puerto: 1, codigo: '123456'), throwsA(isA<ErrorEmparejamiento>().having((e) => e.mensaje, 'mensaje', contains('Demasiados'))));
+      await expectLater(api.canjear(host: 'h', puerto: 1, codigo: '1234'), throwsA(isA<ErrorEmparejamiento>().having((e) => e.mensaje, 'mensaje', contains('Demasiados'))));
     });
 
     test('sin red: dice a qué dirección no llegó y qué revisar', () async {
       final api = EmparejamientoApi(cliente: MockClient((_) async => throw http.ClientException('x')));
       await expectLater(
-        api.canjear(host: '10.9.9.9', puerto: 8081, codigo: '123456'),
+        api.canjear(host: '10.9.9.9', puerto: 8081, codigo: '1234'),
         throwsA(isA<ErrorEmparejamiento>().having((e) => e.mensaje, 'mensaje', allOf(contains('10.9.9.9:8081'), contains('conexión')))),
       );
     });
@@ -87,13 +87,13 @@ void main() {
     test('respuestas raras (HTML, JSON incompleto, 500, 503) no revientan: dan un error legible', () async {
       for (final r in [http.Response('<html>', 200), _json({'usuarioId': 'x'}), http.Response('', 500), http.Response('', 503)]) {
         final api = EmparejamientoApi(cliente: MockClient((_) async => r));
-        await expectLater(api.canjear(host: 'h', puerto: 1, codigo: '123456'), throwsA(isA<ErrorEmparejamiento>()), reason: 'HTTP ${r.statusCode}');
+        await expectLater(api.canjear(host: 'h', puerto: 1, codigo: '1234'), throwsA(isA<ErrorEmparejamiento>()), reason: 'HTTP ${r.statusCode}');
       }
     });
 
     test('validarCodigo', () {
-      expect(EmparejamientoApi.validarCodigo('000000'), isNull);
-      expect(EmparejamientoApi.validarCodigo('12345'), isNotNull);
+      expect(EmparejamientoApi.validarCodigo('0000'), isNull);
+      expect(EmparejamientoApi.validarCodigo('123456'), isNotNull);
     });
   });
 
@@ -158,7 +158,7 @@ void main() {
       expect(find.byKey(const Key('error-vincular')), findsOneWidget, reason: 'falta el código');
 
       await t.enterText(find.byKey(const Key('vincular-host')), '192.168.100.73');
-      await t.enterText(find.byKey(const Key('vincular-codigo')), '123456');
+      await t.enterText(find.byKey(const Key('vincular-codigo')), '1234');
       await t.tap(find.byKey(const Key('btn-vincular')));
       await t.pumpAndSettle();
 

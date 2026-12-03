@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Emparejar el reloj con un código de 6 dígitos, con el filtro de seguridad REAL: quién puede pedir el código, que canjear sea público,
+ * Emparejar el reloj con un código de 4 dígitos, con el filtro de seguridad REAL: quién puede pedir el código, que canjear sea público,
  * que la clave resultante abra solo lo del reloj y que el código no se pueda adivinar ni reutilizar.
  */
 class EmparejamientoApiTest {
@@ -64,7 +64,7 @@ class EmparejamientoApiTest {
 
     private String codigoDe(String token, String cuenta) throws Exception {
         String json = pedirCodigo(token, cuenta).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        Matcher m = Pattern.compile("\"codigo\":\"(\\d{6})\"").matcher(json);
+        Matcher m = Pattern.compile("\"codigo\":\"(\\d{4})\"").matcher(json);
         assertThat(m.find()).isTrue();
         return m.group(1);
     }
@@ -82,7 +82,7 @@ class EmparejamientoApiTest {
         pedirCodigo("token-falso", cuentaAna).andExpect(status().isUnauthorized());
         pedirCodigo("token-beto", cuentaAna).andExpect(status().isForbidden());
         pedirCodigo("token-ana", cuentaAna).andExpect(status().isOk())
-                .andExpect(jsonPath("$.codigo").value(org.hamcrest.Matchers.matchesPattern("\\d{6}"))).andExpect(jsonPath("$.venceEnSeg").value(300));
+                .andExpect(jsonPath("$.codigo").value(org.hamcrest.Matchers.matchesPattern("\\d{4}"))).andExpect(jsonPath("$.venceEnSeg").value(300));
     }
 
     @Test

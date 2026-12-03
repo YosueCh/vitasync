@@ -18,12 +18,14 @@ import java.util.function.LongSupplier;
  *
  * Seguridad: el código dura 5 minutos, es de un solo uso, cada cuenta tiene a lo sumo uno vigente (pedir otro anula el anterior) y
  * canjear es público, así que se limita la adivinación: 5 fallos por origen en 5 minutos bloquean a ese origen, y 30 fallos en
- * total bloquean a todos hasta que pase la ventana (1 millón de combinaciones frente a ≤30 intentos por ventana).
+ * total bloquean a todos hasta que pase la ventana (10 mil combinaciones de 4 dígitos frente a ≤30 intentos por ventana: menos de 0.3 % de acertar por código).
  * Todo en memoria: un reinicio del servidor invalida los códigos pendientes, lo cual es aceptable (se pide otro).
  */
 @Service
 public class EmparejamientoService {
 
+    /** Dígitos del código (se escribe en el reloj: corto, protegido por los límites de intentos y la vigencia de 5 minutos). */
+    public static final int LONGITUD = 4;
     public static final int VIGENCIA_SEG = 300;
     public static final int MAX_FALLOS_POR_ORIGEN = 5;
     public static final int MAX_FALLOS_GLOBALES = 30;
@@ -64,7 +66,7 @@ public class EmparejamientoService {
         this.reloj = reloj;
     }
 
-    /** Crea un código de 6 dígitos para la cuenta; anula el que tuviera vigente. */
+    /** Crea un código de 4 dígitos para la cuenta; anula el que tuviera vigente. */
     public synchronized Emparejamiento generar(String usuarioId) {
         if (usuarioId == null || usuarioId.isBlank()) throw new IllegalArgumentException("Falta la cuenta.");
         long ahora = reloj.getAsLong();
@@ -73,7 +75,7 @@ public class EmparejamientoService {
         if (anterior != null) porCodigo.remove(anterior);
         String codigo;
         do {
-            codigo = String.format("%06d", azar.nextInt(1_000_000));
+            codigo = String.format("%0" + LONGITUD + "d", azar.nextInt((int) Math.pow(10, LONGITUD)));
         } while (porCodigo.containsKey(codigo));
         porCodigo.put(codigo, new Vigente(usuarioId, ahora + VIGENCIA_SEG * 1000L));
         codigoDeCuenta.put(usuarioId, codigo);
@@ -94,7 +96,7 @@ public class EmparejamientoService {
             throw new DemasiadosIntentosException();
         }
         String limpio = codigo == null ? "" : codigo.trim();
-        Vigente v = limpio.matches("\\d{6}") ? porCodigo.get(limpio) : null;
+        Vigente v = limpio.matches("\\d{" + LONGITUD + "}") ? porCodigo.get(limpio) : null;
         if (v == null) { // formato malo, inexistente, usado o vencido: todo cuenta como un fallo
             mios.addLast(ahora);
             fallosGlobales.addLast(ahora);

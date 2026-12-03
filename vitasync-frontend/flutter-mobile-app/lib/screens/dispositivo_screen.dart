@@ -112,7 +112,7 @@ class _DispositivoScreenState extends State<DispositivoScreen> {
     return f is EmparejaRelojes && f is VinculaRelojes && (f as VinculaRelojes).puedeVincular;
   }
 
-  /// Rúbrica D: el reloj se empareja con un código de 6 dígitos (no hay que teclear la clave larga en la muñeca).
+  /// Rúbrica D: el reloj se empareja con un código de 4 dígitos (no hay que teclear la clave larga en la muñeca).
   Future<void> _emparejar() async {
     final f = widget.firmware;
     if (f is! EmparejaRelojes) return;
