@@ -9,7 +9,7 @@
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false"/>
 
     <application
-        android:label="smartwatch_auth"
+        android:label="VitaSync"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
