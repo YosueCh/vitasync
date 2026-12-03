@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'config/api_config.dart';
 import 'data/abrir_dao.dart';
 import 'data/metrica_dao.dart';
+import 'models/mensaje_chat.dart';
 import 'models/usuario.dart';
 import 'screens/login_correo_screen.dart';
 import 'screens/login_pin_screen.dart';
@@ -270,6 +271,8 @@ class _PuertaDeAccesoState extends State<_PuertaDeAcceso> with WidgetsBindingObs
         metasDe: app.metasDe,
         roles: app.roles,
         esAdmin: correo?.sesion?.esAdmin ?? false,
+        // El médico (y el administrador) atienden; todos los demás son pacientes. Sin sesión de correo se elige a mano.
+        rolChat: correo?.sesion == null ? null : (correo!.sesion!.rol == 'paciente' ? RolChat.paciente : RolChat.medico),
         invitacion: app.invitacion,
         usuarios: app.usuarios,
         intervaloSondeo: app.intervaloSondeo,

@@ -195,14 +195,27 @@ describe('Pantalla «Iniciar sesión»', () => {
     mock.expectNone(URL_ENTRAR);
   });
 
-  it('entrar con datos válidos llama a Firebase y, al responder, lleva al dashboard', async () => {
+  it('el administrador, al entrar, cae en «Roles» (y el médico en su consulta)', async () => {
+    for (const [rol, destino] of [['admin', '/roles'], ['medico', '/consulta']] as const) {
+      TestBed.resetTestingModule();
+      const { el, fixture, mock, router, escribir } = montar();
+      escribir('#acceso-correo', 'x@uteq.test');
+      escribir('#acceso-clave', 'Clave123');
+      el.querySelector<HTMLButtonElement>('#acceso-entrar')!.click();
+      mock.expectOne(URL_ENTRAR).flush({ ...RESPUESTA, idToken: tokenConRol(rol) });
+      await fixture.whenStable();
+      expect(router.url, rol).toBe(destino);
+    }
+  });
+
+  it('entrar con datos válidos llama a Firebase y, al responder, lleva a la página de su rol (paciente: consulta)', async () => {
     const { el, fixture, mock, router, escribir } = montar();
     escribir('#acceso-correo', 'ana@uteq.test');
     escribir('#acceso-clave', 'Clave123');
     el.querySelector<HTMLButtonElement>('#acceso-entrar')!.click();
     mock.expectOne(URL_ENTRAR).flush(RESPUESTA);
     await fixture.whenStable();
-    expect(router.url).toBe('/dashboard');
+    expect(router.url).toBe('/consulta');
   });
 
   it('«Soy nuevo» pide repetir la contraseña y cambia título y botón; «Ya tengo cuenta» los quita', () => {
@@ -237,7 +250,7 @@ describe('Pantalla «Iniciar sesión»', () => {
     el.querySelector<HTMLButtonElement>('#acceso-crear')!.click();
     mock.expectOne(URL_CREAR).flush({ ...RESPUESTA, email: 'nuevo@uteq.test' });
     await fixture.whenStable();
-    expect(router.url).toBe('/dashboard');
+    expect(router.url).toBe('/consulta');
   });
 
   it('un error de Firebase se muestra y la contraseña no se borra sola del formulario del error', () => {

@@ -5,7 +5,7 @@ import { AuthService } from '../../core/auth.service';
 
 /**
  * Acceso con correo y contraseña (Práctica 10 en el sitio web). Entrar o crear una cuenta; al terminar lleva a la
- * página que la persona quería abrir (o al dashboard).
+ * página que la persona quería abrir (o a la de su rol).
  */
 @Component({
   selector: 'app-acceso',
@@ -74,7 +74,9 @@ export class Acceso {
         this.repetir.set('');
         const destino = this.ruta.snapshot.queryParamMap.get('volver');
         // Solo rutas internas (nunca un enlace a otro sitio).
-        void this.router.navigateByUrl(destino && destino.startsWith('/') && !destino.startsWith('//') ? destino : '/dashboard');
+        // Sin una página pedida, cada rol cae en la suya: el administrador en «Roles»; el médico y el paciente en su consulta.
+        const suya = this.auth.rol() === 'admin' ? '/roles' : '/consulta';
+        void this.router.navigateByUrl(destino && destino.startsWith('/') && !destino.startsWith('//') ? destino : suya);
       },
       error: (e: Error) => {
         this.trabajando.set(false);

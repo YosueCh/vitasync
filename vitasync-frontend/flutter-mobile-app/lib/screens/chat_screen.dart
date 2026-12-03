@@ -35,7 +35,13 @@ class ChatScreen extends StatefulWidget {
     this.intervalo,
     this.metasDe,
     this.elegirArchivo = elegirArchivoDelSistema,
+    this.rolFijo,
   });
+
+  /// Con sesión de correo el rol sale de la cuenta (paciente o médico) y NO se puede cambiar: quien es paciente solo chatea como
+  /// paciente y quien es médico, como médico. null = sin sesión (modo de muestra): se muestra el selector de rol.
+
+  final RolChat? rolFijo;
 
   /// Cómo se elige un archivo para adjuntar (Práctica 7). Las pruebas pasan uno falso.
   final Future<ArchivoElegido?> Function() elegirArchivo;
@@ -58,6 +64,13 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _controlador = TextEditingController();
   final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final fijo = widget.rolFijo;
+    if (fijo != null) WidgetsBinding.instance.addPostFrameCallback((_) => _elegirRol(fijo));
+  }
 
   RolChat? _rol;
   String? _pacienteId;
@@ -412,7 +425,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final rol = _rol;
     return Column(
       children: [
-        _SelectorRol(rol: rol, onElegir: _elegirRol),
+        if (widget.rolFijo == null) _SelectorRol(rol: rol, onElegir: _elegirRol),
         if (rol == RolChat.medico) _SelectorPaciente(
           pacientes: _pacientes,
           seleccionado: _pacienteId,

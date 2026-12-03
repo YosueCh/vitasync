@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/mensaje_chat.dart';
 import '../models/usuario.dart';
 import '../services/api_cliente.dart';
 import '../services/chat_repository.dart';
@@ -28,6 +29,7 @@ class ShellScreen extends StatefulWidget {
     required this.usuarios,
     required this.onCerrarSesion,
     this.esAdmin = false,
+    this.rolChat,
     this.intervaloSondeo,
     this.intervaloChat,
     this.contactos,
@@ -42,6 +44,9 @@ class ShellScreen extends StatefulWidget {
   final ChatRepository chat;
   final UsuarioRepository usuarios;
   final VoidCallback onCerrarSesion;
+
+  /// Rol fijo en el chat según la cuenta (null = sin sesión: se elige a mano).
+  final RolChat? rolChat;
 
   /// Solo el administrador ve la pestaña «Roles» (los demás roles se obtienen con un código de invitación).
   final bool esAdmin;
@@ -171,6 +176,7 @@ class _ShellScreenState extends State<ShellScreen> {
             intervalo: widget.intervaloSondeo,
           ),
           ChatScreen(
+            rolFijo: widget.rolChat,
             cuenta: widget.cuenta,
             chat: widget.chat,
             usuarios: widget.usuarios,

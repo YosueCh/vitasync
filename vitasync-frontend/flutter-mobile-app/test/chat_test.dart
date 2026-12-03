@@ -66,6 +66,7 @@ Future<void> _cerrar(WidgetTester tester) async {
 }
 
 void main() {
+  mainRolFijo();
   group('Chat médico-paciente (pantalla)', () {
     testWidgets('sin elegir rol no hay formulario de mensajes', (tester) async {
       await _abrir(tester, chat: MuestraChatRepository(), cuenta: _ana);
@@ -280,6 +281,39 @@ void main() {
         () => HttpChatRepository(api: api).consultar('ana1'),
         throwsA(isA<ApiException>()),
       );
+    });
+  });
+}
+
+/// El rol sale de la cuenta (token): quien es paciente no puede elegir «médico» y viceversa.
+void mainRolFijo() {
+  group('Chat con rol fijo (sesión de correo)', () {
+    Future<void> abrirConRol(WidgetTester t, RolChat rol) async {
+      t.view.physicalSize = const Size(390 * 3, 844 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(
+        home: Scaffold(body: ChatScreen(cuenta: _ana, chat: MuestraChatRepository(), usuarios: _Usuarios(), rolFijo: rol)),
+      ));
+      await _avanzar(t);
+      await _avanzar(t);
+    }
+
+    testWidgets('paciente: sin selector de rol, ya está en su conversación', (t) async {
+      await abrirConRol(t, RolChat.paciente);
+      expect(find.byKey(const Key('rol-medico')), findsNothing, reason: 'no puede hacerse pasar por médico');
+      expect(find.byKey(const Key('rol-paciente')), findsNothing);
+      expect(find.textContaining('Elige tu rol'), findsNothing);
+      expect(find.byTooltip('Enviar'), findsOneWidget);
+      await _cerrar(t);
+    });
+
+    testWidgets('médico: sin selector de rol y con la lista de pacientes', (t) async {
+      await abrirConRol(t, RolChat.medico);
+      expect(find.byKey(const Key('rol-paciente')), findsNothing, reason: 'el médico no chatea como paciente');
+      expect(find.byKey(const Key('rol-medico')), findsNothing);
+      expect(find.textContaining('Elige tu rol'), findsNothing);
+      await _cerrar(t);
     });
   });
 }
