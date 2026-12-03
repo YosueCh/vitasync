@@ -70,12 +70,16 @@ const textoMenu = (p) => p.locator('.navbar__menu').innerText();
 {
   const { ctx, p } = await entrar('admin@vitasync.test');
   const menu = await textoMenu(p);
-  ok(menu.includes('Roles'), 'el administrador ve la pestaña «Roles»');
-  await p.click('#nav-roles');
-  await p.waitForSelector('.rl-tabla tbody tr', { timeout: 30000 });
-  const filas = await p.locator('.rl-tabla tbody tr').count();
-  const tabla = await p.locator('.rl-tabla').innerText();
-  ok(filas >= 3 && tabla.includes('doc@vitasync.test') && tabla.includes('Administrador'), `el administrador ve la lista de personas (${filas}) con sus roles`);
+  ok(new URL(p.url()).pathname === '/usuarios', 'al iniciar sesión el administrador cae en la administración de personas');
+  ok(menu.includes('Usuarios') && !menu.includes('Roles') && !/Inicio/.test(menu), 'el administrador ve «Usuarios» (ya sin «Roles» ni «Inicio»)');
+  await p.waitForSelector('#tabla-personas tbody tr', { timeout: 30000 });
+  const filas = await p.locator('#tabla-personas tbody tr').count();
+  const tabla = await p.locator('#tabla-personas').innerText();
+  ok(filas >= 3 && tabla.includes('doc@vitasync.test') && tabla.includes('Administrador'), `el administrador ve la lista de personas (${filas}) con su rol y estado`);
+  const pagina = await p.locator('main, body').first().innerText();
+  ok(!/Grupo/.test(pagina), 'ya no existe el selector «Grupo» (alumnos/invitados/staff)');
+  ok(await p.locator('#alta-correo').count() === 1 && await p.locator('#alta-rol').count() === 1, 'está el formulario para dar de alta con correo, contraseña y rol');
+  ok((await p.locator('tr[data-correo="admin@vitasync.test"] .js-eliminar').count()) === 0, 'al administrador no se le ofrece eliminarse a sí mismo');
   await p.screenshot({ path: process.env.TEMP + '/web-admin.png', fullPage: true });
   await ctx.close();
 }
